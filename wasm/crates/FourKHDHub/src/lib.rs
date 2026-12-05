@@ -134,7 +134,7 @@ impl Provider for FourKHDHub {
             if raw.is_empty() {
                 continue;
             }
-            for media in resolve_embed_to_media(&raw, MAIN_URL, 2) {
+            for media in resolve_embed_to_media(&raw, MAIN_URL, 3) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
                     name: NAME.into(),

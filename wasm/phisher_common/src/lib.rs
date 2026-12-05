@@ -232,7 +232,7 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
         .into_iter()
         .chain(select_all(html, "a[href*=\".m3u8\"], a[href*=\".mp4\"], a[href*=\".mkv\"], a[href*=\"workers.dev\"], a[href*=\"r2.dev\"], a[href*=\"pixeldrain.com/api/file\"]", Some("href")))
     {
-        let u = fix_url(base_url, &src);
+        let u = fix_url(base_url, &src).replace(' ', "%20");
         if is_direct_media_url(&u) {
             push_unique(&mut out, u);
         }
@@ -266,6 +266,71 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
     out
 }
 
+fn rot13(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            'a'..='m' | 'A'..='M' => ((c as u8) + 13) as char,
+            'n'..='z' | 'N'..='Z' => ((c as u8) - 13) as char,
+            _ => c,
+        })
+        .collect()
+}
+
+/// Decode `s('o','...')` / `ck('_wp_http_N','...')` redirect pages (e.g. greenmotors/gadgetsweb) into target URLs.
+pub fn decode_redirect_url(url: &str, html: &str) -> Option<String> {
+    if !url.contains("id=") {
+        return None;
+    }
+    let mut combined = String::new();
+    let mut pos = 0;
+    while pos < html.len() {
+        let s_pos = html[pos..].find("s('o','").map(|i| pos + i);
+        let ck_pos = html[pos..].find("ck('_wp_http_").map(|i| pos + i);
+        match (s_pos, ck_pos) {
+            (Some(s), c) if c.map_or(true, |cv| s < cv) => {
+                let val_start = s + "s('o','".len();
+                if let Some(end) = html[val_start..].find('\'') {
+                    combined.push_str(&html[val_start..val_start + end]);
+                    pos = val_start + end + 1;
+                } else {
+                    break;
+                }
+            }
+            (_, Some(c)) => {
+                if let Some(comma) = html[c..].find("','") {
+                    let val_start = c + comma + 3;
+                    if let Some(end) = html[val_start..].find('\'') {
+                        combined.push_str(&html[val_start..val_start + end]);
+                        pos = val_start + end + 1;
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+            _ => break,
+        }
+    }
+    if combined.is_empty() {
+        return None;
+    }
+    let d1 = host::base64_decode(&combined).ok()?;
+    let d2 = host::base64_decode(&d1).ok()?;
+    let r = rot13(&d2);
+    let json_str = host::base64_decode(&r).ok()?;
+    let val: serde_json::Value = serde_json::from_str(&json_str).ok()?;
+    let o = val.get("o").and_then(|v| v.as_str()).unwrap_or_default();
+    if !o.is_empty() {
+        let decoded = host::base64_decode(o).ok()?;
+        let trimmed = decoded.trim().to_string();
+        if trimmed.starts_with("http") {
+            return Some(trimmed);
+        }
+    }
+    None
+}
+
 /// Resolve an embed or hoster page URL into directly playable media URLs (follows up to `depth` hops).
 pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String> {
     let trimmed = url.trim();
@@ -293,6 +358,9 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
     let Ok(html) = host::http_request("GET", trimmed, Some(headers), None) else {
         return vec![];
     };
+    if let Some(redirected) = decode_redirect_url(trimmed, &html) {
+        return resolve_embed_to_media(&redirected, trimmed, depth);
+    }
     let direct = extract_media_urls_from_html(&html, trimmed);
     if !direct.is_empty() || depth <= 1 {
         return direct;
@@ -302,7 +370,7 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
     for next_url in select_all(&html, "iframe[src], iframe[data-src]", Some("src"))
         .into_iter()
         .chain(select_all(&html, "iframe[data-src]", Some("data-src")))
-        .chain(select_all(&html, "a[href*=\"hubcloud\"], a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"pixeldrain\"], a.btn[href]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"hubcloud\"], a[href*=\"gamerxyt\"], a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"pixeldrain\"], a.btn[href]", Some("href")))
         .take(4)
     {
         let full = fix_url(trimmed, &next_url);
