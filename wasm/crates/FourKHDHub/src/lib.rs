@@ -134,15 +134,17 @@ impl Provider for FourKHDHub {
             if raw.is_empty() {
                 continue;
             }
-            links.push(ExtractorLink {
-                source: NAME.into(),
-                name: NAME.into(),
-                url: raw.clone(),
-                referer: format!("{MAIN_URL}/"),
-                quality: 1080,
-                is_m3u8: raw.contains(".m3u8"),
-                ..Default::default()
-            });
+            for media in resolve_embed_to_media(&raw, MAIN_URL, 2) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: media.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    is_m3u8: media.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
         }
         Ok(links)
     }

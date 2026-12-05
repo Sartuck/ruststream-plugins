@@ -1,4 +1,5 @@
 use ruststream_sdk::host;
+use std::collections::HashMap;
 
 /// Resolve a possibly-relative URL against `base_url`.
 pub fn fix_url(base_url: &str, raw: &str) -> String {
@@ -79,7 +80,6 @@ pub fn extract_blocks<'a>(html: &'a str, tag: &str, open_contains: Option<&str>)
                 continue;
             }
         }
-        // Find matching closing tag accounting for nesting
         let mut depth = 1usize;
         let mut scan = open_end;
         let mut end = open_end;
@@ -123,4 +123,195 @@ pub fn between<'a>(haystack: &'a str, start: &str, end: &str) -> Option<&'a str>
 pub fn og_meta(html: &str, property: &str) -> Option<String> {
     let css = format!("meta[property=\"{property}\"]");
     select_first(html, &css, Some("content"))
+}
+
+/// Return true if `url` looks like a directly playable media file/stream rather than an HTML embed page.
+pub fn is_direct_media_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    if !lower.starts_with("http://") && !lower.starts_with("https://") {
+        return false;
+    }
+    let path = lower.split('?').next().unwrap_or(&lower);
+    if path.ends_with(".m3u8")
+        || path.ends_with(".mp4")
+        || path.ends_with(".mkv")
+        || path.ends_with(".webm")
+        || path.ends_with(".mp3")
+        || path.ends_with(".m4a")
+        || path.ends_with(".ts")
+        || path.ends_with(".avi")
+        || path.ends_with(".mov")
+    {
+        return true;
+    }
+    lower.contains(".m3u8?")
+        || lower.contains(".mp4?")
+        || lower.contains(".mkv?")
+        || lower.contains("pixeldrain.com/api/file/")
+        || lower.contains("googlevideo.com/videoplayback")
+        || lower.contains("workers.dev/")
+        || lower.contains("r2.dev/")
+        || lower.contains("/m3u8/")
+        || lower.contains("master.txt")
+}
+
+/// Unpack Dean Edwards `eval(function(p,a,c,k,e,d){...}(...))` obfuscated JS.
+pub fn unpack_js(input: &str) -> Option<String> {
+    let marker = "}('";
+    let start = input.find(marker)? + marker.len();
+    let rest = &input[start..];
+    let mut p_end = None;
+    let mut escaped = false;
+    for (i, ch) in rest.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if ch == '\'' {
+            p_end = Some(i);
+            break;
+        }
+    }
+    let p_end = p_end?;
+    let payload = &rest[..p_end];
+    let after_p = rest[p_end + 1..].trim_start_matches(',');
+    let mut parts = after_p.splitn(3, ',');
+    let radix: u32 = parts.next()?.trim().parse().ok()?;
+    let _count: usize = parts.next()?.trim().parse().ok()?;
+    let dict_raw = parts
+        .next()?
+        .strip_prefix('\'')?
+        .split("'.split(")
+        .next()?;
+    let symtab: Vec<&str> = dict_raw.split('|').collect();
+    let mut out = String::with_capacity(payload.len());
+    let mut token = String::new();
+    for ch in payload.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            token.push(ch);
+        } else {
+            flush_token(&mut out, &mut token, radix, &symtab);
+            out.push(ch);
+        }
+    }
+    flush_token(&mut out, &mut token, radix, &symtab);
+    Some(out)
+}
+
+fn flush_token(out: &mut String, token: &mut String, radix: u32, symtab: &[&str]) {
+    if token.is_empty() {
+        return;
+    }
+    if let Ok(idx) = usize::from_str_radix(token, radix) {
+        if let Some(&word) = symtab.get(idx) {
+            if !word.is_empty() {
+                out.push_str(word);
+                token.clear();
+                return;
+            }
+        }
+    }
+    out.push_str(token);
+    token.clear();
+}
+
+fn push_unique(out: &mut Vec<String>, url: String) {
+    if !url.is_empty() && !out.contains(&url) {
+        out.push(url);
+    }
+}
+
+/// Extract direct media URLs from HTML (and any packed JS inside it).
+pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for src in select_all(html, "source[src], video[src]", Some("src"))
+        .into_iter()
+        .chain(select_all(html, "a[href*=\".m3u8\"], a[href*=\".mp4\"], a[href*=\".mkv\"], a[href*=\"workers.dev\"], a[href*=\"r2.dev\"], a[href*=\"pixeldrain.com/api/file\"]", Some("href")))
+    {
+        let u = fix_url(base_url, &src);
+        if is_direct_media_url(&u) {
+            push_unique(&mut out, u);
+        }
+    }
+
+    let mut search_texts = vec![html.to_string()];
+    if let Some(unpacked) = unpack_js(html) {
+        search_texts.push(unpacked);
+    }
+    for text in search_texts {
+        for pat in ["https://", "http://"] {
+            let mut pos = 0;
+            while let Some(rel) = text[pos..].find(pat) {
+                let start = pos + rel;
+                let end = text[start..]
+                    .find(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r' | ')' | ']'))
+                    .map(|e| start + e)
+                    .unwrap_or(text.len());
+                let candidate = &text[start..end];
+                if is_direct_media_url(candidate) {
+                    push_unique(&mut out, candidate.to_string());
+                } else if candidate.contains("pixeldrain.com/u/") {
+                    if let Some(id) = candidate.rsplit('/').next() {
+                        push_unique(&mut out, format!("https://pixeldrain.com/api/file/{id}"));
+                    }
+                }
+                pos = end.max(start + pat.len());
+            }
+        }
+    }
+    out
+}
+
+/// Resolve an embed or hoster page URL into directly playable media URLs (follows up to `depth` hops).
+pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String> {
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.starts_with("magnet:") {
+        return vec![];
+    }
+    if let Some(id) = trimmed.strip_prefix("https://pixeldrain.com/u/").or_else(|| trimmed.strip_prefix("http://pixeldrain.com/u/")) {
+        let id = id.split('?').next().unwrap_or(id).trim_matches('/');
+        return vec![format!("https://pixeldrain.com/api/file/{id}")];
+    }
+    if is_direct_media_url(trimmed) {
+        return vec![trimmed.to_string()];
+    }
+    if depth == 0 {
+        return vec![];
+    }
+    let mut headers = HashMap::new();
+    if !referer.is_empty() {
+        headers.insert("Referer".into(), referer.into());
+    }
+    headers.insert(
+        "User-Agent".into(),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".into(),
+    );
+    let Ok(html) = host::http_request("GET", trimmed, Some(headers), None) else {
+        return vec![];
+    };
+    let direct = extract_media_urls_from_html(&html, trimmed);
+    if !direct.is_empty() || depth <= 1 {
+        return direct;
+    }
+
+    let mut nested = Vec::new();
+    for next_url in select_all(&html, "iframe[src], iframe[data-src]", Some("src"))
+        .into_iter()
+        .chain(select_all(&html, "iframe[data-src]", Some("data-src")))
+        .chain(select_all(&html, "a[href*=\"hubcloud\"], a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"pixeldrain\"], a.btn[href]", Some("href")))
+        .take(4)
+    {
+        let full = fix_url(trimmed, &next_url);
+        if full == trimmed || full.is_empty() {
+            continue;
+        }
+        for media in resolve_embed_to_media(&full, trimmed, depth - 1) {
+            push_unique(&mut nested, media);
+        }
+    }
+    nested
 }
