@@ -14,7 +14,9 @@
     "iconUrl": "https://raw.githubusercontent.com/LikDev-256/likdev256-tamil-providers/master/AllMovieLandProvider/icon.png",
     "description": "Indian MultiLanguage Provider (Mostly Hindi)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "mapi.elochkaigolochla.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -34,7 +36,12 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/Allanime.png",
     "description": "AllManga/Mkissa Source",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "allanime.day",
+        "api.allanime.day",
+        "mkissa.to",
+        "wp.youtube-anime.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -54,7 +61,9 @@
     "iconUrl": "https://a.favicon.im/anikage.cc?larger=true",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "anikage.cc"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -74,7 +83,9 @@
     "iconUrl": "https://anikototv.bz/AnikotoTheme/assets/images/favicon.png",
     "description": "AniKoto",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "anikototv.bz"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -94,7 +105,10 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/anilight.png",
     "description": "Anilight Anime Provider",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "anilight.live",
+        "api.anilight.live"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -114,7 +128,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/animeav1.png",
     "description": "(Mexican) Anime Extension",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animeav1.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -133,7 +149,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/AnimeCloud.jpg",
     "description": "German (Lang) Anime",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "fireani.me"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -155,7 +173,9 @@
     "iconUrl": "https://animedekho.tv/wp-content/uploads/2026/10/AnimeDekho-Logo.png",
     "description": "Includes AnimeDekho,OnePace(DUB,SUB) and HindiSubAnime",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animedekho.tv"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -174,7 +194,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=animedubhindi.cc&sz=%size%",
     "description": "Anime in Multi Lang",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animedubhindi.link"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -192,7 +214,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=animekhor.org&sz=%size%",
     "description": "Anime and Movies includes (Donghuaword)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animekhor.org"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -211,7 +235,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=animenosub.to&sz=%size%",
     "description": "Anime and Movies",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animenosub.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -231,7 +257,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/animepahe.png",
     "description": "Animes (SUB/DUB)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animepahe.si"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -251,7 +279,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=animesalt.ac&sz=%size%",
     "description": "Anime/Cartoon in Hindi",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animesalt.cx"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -270,7 +300,9 @@
     "iconUrl": "https://a.favicon.im/animexin.dev?larger=true",
     "description": "Anime and Movies",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "animexin.dev"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -290,7 +322,10 @@
     "iconUrl": "https://a.favicon.im/ani.pm?larger=true",
     "description": "AniPm - Watch Anime Online Free",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "ani.pm",
+        "embed.settlar.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -310,7 +345,9 @@
     "iconUrl": "https://a.favicon.im/anisnatch.to?larger=true",
     "description": "AniSnatch - Watch Anime Online Free",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "anisnatch.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -332,7 +369,9 @@
     "iconUrl": "https://anivortex.in/images/anivortex_logo_transparent.webp",
     "description": "AniVortex \u2014 Anime, movies & TV series streaming",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "api.anivortex.in"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -353,7 +392,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=aniworld.to&sz=%size%",
     "description": "Include: Aniworld & Serienstream (optional login under Extension Settings)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "aniworld.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -372,7 +413,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/anizone.png",
     "description": "Anizone.to streams latest anime content in multiple language.",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "anizone.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -391,7 +434,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=banglaplex.click&sz=%size%",
     "description": "BanglaPlex",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "banglaplex.click"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -410,7 +455,9 @@
     "iconUrl": "https://chikianimation.com/wp-content/uploads/2026/03/logo.png",
     "description": "English anime and donghua from chikianimation.com",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "chikianimation.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -430,7 +477,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/cinefreak.png",
     "description": "Bangla/Hindi Movies/Series",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "cinefreak.net"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -449,7 +498,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=cinemacity.cc&sz=%size%",
     "description": "Watch Movies & TvSeries (Multi-Lang/Audio)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "cinemacity.cc"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -469,7 +520,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/Coflix.png",
     "description": "Movies,Series and Anime French Extension ",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "coflix.esq"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -487,7 +540,9 @@
     "iconUrl": "https://comix.to/assets/uploads/35595e3de3c99889c1bd2c56f3e3714fc0c457.png",
     "description": "Comix \u2014 Read Manga, Manhwa, and Comics directly in CloudStream with custom reader.",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "comix.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -505,7 +560,9 @@
     "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://desicinemas.to&size=%size%",
     "description": "Contains BollyZone",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "desicinemas.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -523,7 +580,10 @@
     "iconUrl": "https://raw.githubusercontent.com/Kohi-den/extensions-source/927f9c68fd64ce52f6212ae633d0f0585eca3545/src/en/donghuastream/res/mipmap-xxxhdpi/ic_launcher.png",
     "description": "Contains SeaTV (Chinese)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "dailymotion.com",
+        "donghuastream.org"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -543,7 +603,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=dorabash.in&sz=%size%",
     "description": "Doremon Show in Hindi",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "dorabash.in"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -562,7 +624,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/dudefilms.png",
     "description": "Watch Movies & TvSeries (Multi-Lang)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "dudefilms.sarl"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -581,7 +645,9 @@
     "iconUrl": "https://f.pondit.xyz/fibwatch-logo.png",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "fibwatch.top"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -599,7 +665,9 @@
     "iconUrl": "https://i.ibb.co/SwQRhsn/20241016-074942.jpg",
     "description": "Movies & Series",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "5movierulz.supplies"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -618,7 +686,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/4KHDHUB-Bright-Logo.png",
     "description": "4K Movies Extension by HDHUB4U",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "4khdhub.dad"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -636,7 +706,9 @@
     "iconUrl": "https://a.favicon.im/goldenaudiobooks.com?larger=true",
     "description": "GoldenAudiobooks \u2014 Free online audiobooks streaming with chapter navigation.",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "goldenaudiobooks.com"
+      ],
       "allowChallengeSolver": false
     }
   },
@@ -655,7 +727,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=goojara.to/&sz=%size%",
     "description": "Movies and Series (Mostly 720p)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "ww1.goojara.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -675,7 +749,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=gotaku.to&sz=%size%",
     "description": "Gotaku Anime with Soft sub, Hard sub and Dub",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "gotaku.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -695,7 +771,10 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/HDHUB.png",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "new1.hdhub4u.free",
+        "search.pingora.fyi"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -714,7 +793,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/hdmovie2.png",
     "description": "Hdmovie2",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "hdmovie2a.app"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -734,7 +815,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=hianime.at&sz=%size%",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "hianime.at"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -753,7 +836,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/hindmoviez.png",
     "description": "Watch Movies & TvSeries (Multi-Lang)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "hindmoviez.icu"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -774,7 +859,10 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/idlix.png",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "image.tmdb.org",
+        "z3.idlixku.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -792,7 +880,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/IPTV.png",
     "description": "IPTV Player",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "raw.githubusercontent.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -812,7 +902,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/streamflare.png",
     "description": "Movies/Series/Anime",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "guten.hippitunes.pro"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -833,7 +925,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/jellyfin.png",
     "description": "Jellyfin is a Free Software Media System that puts you in control of managing and streaming your media",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "localhost"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -853,7 +947,10 @@
     "iconUrl": "https://kartoons.me/logo.png",
     "description": "Kartoons (Cartoon & Animes)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "api.kartoons.to",
+        "kartoons.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -873,7 +970,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/KAA.png",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "kaa.lt"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -894,7 +993,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=kimeraweb.com&sz=%size%",
     "description": "Kimera (kimeraweb.com) - Movies, Series, Anime, Dramas, Donghua in Spanish (Latino)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "kimeraweb.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -913,7 +1014,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=kisskh.co&sz=%size%",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "kisskh.is"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -933,7 +1036,10 @@
     "iconUrl": "https://latanime.org/img/logito.png",
     "description": "(Mexican) Anime Extension",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "latanime.org",
+        "player.zilla-networks.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -953,7 +1059,11 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=d21.team&sz=%size%",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "gudangvape.com",
+        "tv1.layanfilem.my",
+        "tv12.lk21official.cc"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -972,7 +1082,9 @@
     "iconUrl": "https://raw.githubusercontent.com/LikDev-256/likdev256-tamil-providers/master/MassTamilanProvider/icon.png",
     "description": "Indian Multi-language Music Provider",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "masstamilan.dev"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -992,7 +1104,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/Megakino.jpg",
     "description": "Movies,Series and Anime German Extension ",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "megakino5.org"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1011,7 +1125,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/MicroTV.png",
     "description": "Watch short vertical dramas & reels from multiple Indian short platforms",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "new.microtv.st"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1031,7 +1147,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/moviebox.png",
     "description": "Multi Language Movies and Series Provider",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "apig.inmoviebox.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1051,7 +1169,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=movienestbd.best&sz=%size%",
     "description": "Watch Movies & TV Series from MovieNestBD",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "movienestbd.best"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1070,7 +1190,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/movies4u.png",
     "description": "Movies4u",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "new7.movies4u.clinic"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1091,7 +1213,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/MoviesDrive.png",
     "description": "High Quality Movies and TV Shows",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "moviesdrive.cv"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1112,7 +1236,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/Moviesmod.png",
     "description": "Includes TopMovies",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "moviesmod.bid"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1132,7 +1258,9 @@
     "iconUrl": "https://raw.githubusercontent.com/LikDev-256/likdev256-tamil-providers/master/MultiMoviesProvider/icon.png",
     "description": "Indian Multi-language HD Provider",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "multimovies.garden"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1151,7 +1279,9 @@
     "iconUrl": "https://cdn.bcdn.zip/wp-content/uploads/2017/04/nc-header-responsive.png",
     "description": "Movies,Series and Anime Portuguese Extension ",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "netcinez.si"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1170,7 +1300,9 @@
     "iconUrl": "https://www.obejrzyj.to/favicon/icon-512x512.png",
     "description": "Obejrzyj.to - Polski serwis z darmowymi filmami i serialami online",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "obejrzyj.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1190,7 +1322,9 @@
     "iconUrl": "https://ani.ohli24.com/img/logo@2x.png",
     "description": "Anime and movies with Korean subtitles only (no Korean audio)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "ani.ohli24.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1208,7 +1342,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/onepace.png",
     "description": "One Pace",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "onepace.co"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1228,7 +1364,9 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=onetouchtv.xyz/&sz=%size%",
     "description": "Asian Dramas",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "api3.dev-onetouchtv.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1247,7 +1385,9 @@
     "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ww21.pencurimovie.sbs&size=%size%",
     "description": "Pencurimovie ",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "ww21.pencurimovie.sbs"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1265,7 +1405,9 @@
     "iconUrl": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://pinoymoviepedia.ru&size=16",
     "description": "Contains Bluray7",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "pinoymoviepedia.ru"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1285,7 +1427,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/piratexplay.png",
     "description": "Anime/Cartoon in Hindi",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "piratexplay.cc"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1304,7 +1448,9 @@
     "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ww192.pencurimoviesubmalay.motorcycles&size=%size%",
     "description": "PMSM (Pencuri Movie Sub Malay)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "pencurimoviesubmalay26.site"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1322,7 +1468,10 @@
     "iconUrl": "https://www.thestatesman.com/wp-content/uploads/2021/05/fancode.jpg",
     "description": "Sports Live Streams (FanCode)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "fancode.com",
+        "raw.githubusercontent.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1340,7 +1489,10 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=github.com&sz=%size%",
     "description": "Includes PirateIPTV,Sports IPTV,Japanese IPTV,Sony IPTV",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "embedme.top",
+        "raw.githubusercontent.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1360,7 +1512,9 @@
     "iconUrl": "https://reanime.to/favicon.ico",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "reanime.to"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1381,7 +1535,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/Ringz.png",
     "description": "Ringz App",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "dataapi.yomoviesapk.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1402,7 +1558,12 @@
     "iconUrl": "https://miro.medium.com/v2/1*DyU8bmnyyEiJbFROEXO2VA.png",
     "description": "ShowBox (Retrieve the cookie using Login with Google to properly utilize ShowBox.",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "mediafusion.elfhosted.com",
+        "showbox.media",
+        "torrentio.strem.fun",
+        "v3-cinemeta.strem.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1425,7 +1586,11 @@
     "iconUrl": "https://i3.wp.com/yt3.googleusercontent.com/ytc/AIdro_nCBArSmvOc6o-k2hTYpLtQMPrKqGtAw_nC20rxm70akA=s900-c-k-c0x00ffffff-no-rj?ssl=1",
     "description": "#1 best extension based on MultiAPI",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "mediafusion.elfhosted.com",
+        "torrentio.strem.fun",
+        "v3-cinemeta.strem.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1445,7 +1610,10 @@
     "iconUrl": "https://files.catbox.moe/ol63rm.png",
     "description": "[!] Requires Setup \n- Allows you to use any Stremio addon by pasting their manifest.json url",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "torrentio.strem.fun",
+        "v3-cinemeta.strem.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1464,7 +1632,11 @@
     "iconUrl": "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/StremioX/icon.png",
     "description": "[!] Requires Setup \n- StremioX allows you to use stream addons \n- StremioC allows you to use catalog addons",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "mediafusion.elfhosted.com",
+        "torrentio.strem.fun",
+        "v3-cinemeta.strem.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1487,7 +1659,12 @@
     "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.showbox.media/&size=256",
     "description": "SuperStream (Retrieve the cookie using Login with Google to properly utilize SuperStream.",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "febbox.com",
+        "mediafusion.elfhosted.com",
+        "torrentio.strem.fun",
+        "v3-cinemeta.strem.io"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1506,7 +1683,9 @@
     "iconUrl": "https://i.postimg.cc/FRwFFtyT/logo.png",
     "description": "Movies & Series",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "1tamilblasters.shop"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1524,7 +1703,9 @@
     "iconUrl": "https://www.1tamilmv.fr/uploads/monthly_2026_04/logo.png.a2fe3a46dd23c8b4b3798642925294b9.png",
     "description": "Tamil, Telugu, Hindi, Malayalam, Kannada & English movies (direct stream / magnet / torrent)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "1tamilmv.rsvp"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1544,7 +1725,9 @@
     "iconUrl": "https://toonhub4u.co/wp-content/uploads/2024/02/Untitled.png",
     "description": "ToonHub4u Multi Language",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "toonhub4u.co"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1565,7 +1748,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/toonstream.png",
     "description": "ToonStream Multi Language",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "toonstream.us"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1583,7 +1768,9 @@
     "iconUrl": "https://www.toontales.net/wp-content/themes/toontales/images/logo.png",
     "description": "ToonTales",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "toontales.net"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1601,7 +1788,9 @@
     "iconUrl": "https://www.topcartoons.tv/wp-content/uploads/logo.png",
     "description": "Top Cartoon",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "topcartoons.tv"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1620,7 +1809,9 @@
     "iconUrl": "https://www.topstreamfilm.live/templates/topstreamfilm/images/logo-1.png",
     "description": "Filme  and Serien (German)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "topstreamfilm.live"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1641,7 +1832,12 @@
     "iconUrl": "https://torrentio.strem.fun/images/logo_v1.png",
     "description": "#1 Best Extension \u2013 MultiAPI-Based with 4K Torrent Support (Debian) Use Extension Settings",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "api.themoviedb.org",
+        "image.tmdb.org",
+        "torrentio.strem.fun",
+        "torrentsdb.com"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1660,7 +1856,9 @@
     "iconUrl": "https://raw.githubusercontent.com/LikDev-256/likdev256-tamil-providers/master/UHDmoviesProvider/icon.png",
     "description": "Indian Multi-language 4K Provider",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "uhdmovies.my"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1679,7 +1877,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/VegaMovies.jpg",
     "description": "Includes Rogmovies, GokuHD",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "vegamovies.latino"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1699,7 +1899,9 @@
     "iconUrl": "https://huh.xdmovies.wtf/assets/logo1.png",
     "description": "Watch Latest Movies",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "huh.xdmovies.wtf"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1719,7 +1921,9 @@
     "iconUrl": "https://play-lh.googleusercontent.com/zVq_wAus2snoO-ggyI6IomlsCzfybAozQOGYpBrv71r1--rOYOYWsr_N7DWwVp9t7ro=s248-rw",
     "description": "Xon Provider for Anime and Cartoons - Tamil, Hindi, Telugu, English, Japanese",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "admin.xon.quest"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1738,7 +1942,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/yts.png",
     "description": "YTS Movies 4K Support (Torrent)",
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "yts.bz"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1756,7 +1962,9 @@
     "iconUrl": "https://zdkserials.site/wp-content/uploads/2026/03/cropped-ZD-1-1-192x192.jpg",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "zdkserials.site"
+      ],
       "allowChallengeSolver": true
     }
   },
@@ -1776,7 +1984,9 @@
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/zing.jpg",
     "description": null,
     "permissions": {
-      "allowedDomains": [],
+      "allowedDomains": [
+        "zinkmovies.vip"
+      ],
       "allowChallengeSolver": true
     }
   }
