@@ -366,17 +366,31 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         return direct;
     }
 
-    let mut nested = Vec::new();
-    for next_url in select_all(&html, "iframe[src], iframe[data-src]", Some("src"))
+    let mut candidates = Vec::new();
+    for next_url in select_all(&html, "iframe[src]", Some("src"))
         .into_iter()
         .chain(select_all(&html, "iframe[data-src]", Some("data-src")))
-        .chain(select_all(&html, "a[href*=\"hubcloud\"], a[href*=\"gamerxyt\"], a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"pixeldrain\"], a.btn[href]", Some("href")))
-        .take(4)
+        .chain(select_all(&html, "a[href*=\"gamerxyt\"], a[href*=\"hubcloud\"]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"pixeldrain\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"hubdrive\"], a[href*=\"hblinks\"]", Some("href")))
     {
         let full = fix_url(trimmed, &next_url);
-        if full == trimmed || full.is_empty() {
+        let lower = full.to_ascii_lowercase();
+        if full == trimmed
+            || full.is_empty()
+            || lower.contains("login")
+            || lower.contains("register")
+            || lower.contains("t.me/")
+            || lower.contains("bonuscaf")
+            || lower.ends_with("/admin")
+        {
             continue;
         }
+        push_unique(&mut candidates, full);
+    }
+
+    let mut nested = Vec::new();
+    for full in candidates.into_iter().take(4) {
         for media in resolve_embed_to_media(&full, trimmed, depth - 1) {
             push_unique(&mut nested, media);
         }

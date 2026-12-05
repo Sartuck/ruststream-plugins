@@ -130,11 +130,11 @@ impl Provider for FourKHDHub {
         };
 
         let mut links = Vec::new();
-        for raw in urls {
+        for raw in urls.into_iter().take(8) {
             if raw.is_empty() {
                 continue;
             }
-            for media in resolve_embed_to_media(&raw, MAIN_URL, 3) {
+            for media in resolve_embed_to_media(&raw, MAIN_URL, 4) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
                     name: NAME.into(),
