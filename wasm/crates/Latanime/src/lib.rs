@@ -139,7 +139,7 @@ impl Provider for Latanime {
                 });
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

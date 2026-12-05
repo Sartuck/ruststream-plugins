@@ -99,15 +99,18 @@ impl Provider for ZdkSerials {
             return Ok(vec![]);
         };
         let u = fix_url(MAIN_URL, &iframe_src);
-        Ok(vec![ExtractorLink {
-            source: NAME.into(),
-            name: "Embed".into(),
-            url: u.clone(),
-            referer: data.into(),
-            quality: 720,
-            is_m3u8: u.contains(".m3u8"),
-            ..Default::default()
-        }])
+        Ok(resolve_links_list(
+            vec![ExtractorLink {
+                source: NAME.into(),
+                name: "Embed".into(),
+                url: u.clone(),
+                referer: data.into(),
+                quality: 720,
+                is_m3u8: u.contains(".m3u8"),
+                ..Default::default()
+            }],
+            MAIN_URL,
+        ))
     }
 }
 

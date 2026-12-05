@@ -225,7 +225,7 @@ impl Provider for ToonHub {
         for u in urls {
             links.extend(resolve_link(&fix_url(MAIN_URL, &u)));
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

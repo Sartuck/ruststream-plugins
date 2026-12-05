@@ -120,7 +120,7 @@ impl Provider for Cinemacity {
                 });
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

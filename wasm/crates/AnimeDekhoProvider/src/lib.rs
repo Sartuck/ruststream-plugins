@@ -152,7 +152,7 @@ impl Provider for AnimeDekhoProvider {
                 });
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

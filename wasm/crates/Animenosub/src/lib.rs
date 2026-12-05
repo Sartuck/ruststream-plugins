@@ -187,7 +187,7 @@ impl Provider for Animenosub {
                 ..Default::default()
             });
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

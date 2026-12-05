@@ -191,7 +191,7 @@ impl Provider for Toonstream {
                 links.push(link);
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

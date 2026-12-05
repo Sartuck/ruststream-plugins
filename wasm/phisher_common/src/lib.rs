@@ -371,8 +371,8 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         .into_iter()
         .chain(select_all(&html, "iframe[data-src]", Some("data-src")))
         .chain(select_all(&html, "a[href*=\"gamerxyt\"], a[href*=\"hubcloud\"]", Some("href")))
-        .chain(select_all(&html, "a[href*=\"pixeldrain\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"]", Some("href")))
-        .chain(select_all(&html, "a[href*=\"hubdrive\"], a[href*=\"hblinks\"]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"pixeldrain\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"driveleech\"], a[href*=\"driveseed\"]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"fsl\"]", Some("href")))
     {
         let full = fix_url(trimmed, &next_url);
         let lower = full.to_ascii_lowercase();
@@ -396,4 +396,39 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         }
     }
     nested
+}
+
+/// Resolve any non-direct embed/hoster `ExtractorLink`s into directly playable media links.
+pub fn resolve_links_list(
+    links: Vec<ruststream_sdk::ExtractorLink>,
+    default_referer: &str,
+) -> Vec<ruststream_sdk::ExtractorLink> {
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for link in links {
+        if link.url.starts_with("magnet:") {
+            continue;
+        }
+        let ref_url = if link.referer.is_empty() {
+            default_referer
+        } else {
+            link.referer.as_str()
+        };
+        let resolved = if is_direct_media_url(&link.url) {
+            vec![link.url.clone()]
+        } else {
+            resolve_embed_to_media(&link.url, ref_url, 3)
+        };
+        for media in resolved {
+            if seen.contains(&media) {
+                continue;
+            }
+            seen.push(media.clone());
+            let mut item = link.clone();
+            item.is_m3u8 = media.contains(".m3u8");
+            item.url = media;
+            out.push(item);
+        }
+    }
+    out
 }

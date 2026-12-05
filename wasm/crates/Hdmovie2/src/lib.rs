@@ -191,7 +191,7 @@ impl Provider for Hdmovie2 {
             }
         }
 
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 
