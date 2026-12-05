@@ -1390,7 +1390,7 @@
     "internalName": "ShowBox",
     "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ShowBox.wasm",
-    "sha256": "86c3203402e619540c0224b990b4d8628db1fef26791d4692987b1fa8d9f157c",
+    "sha256": "f2fdb794be989f71615556e13bb93996ccae8552e593b26b8d67478eb63441d9",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1411,7 +1411,7 @@
     "internalName": "StreamPlay",
     "version": 719,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StreamPlay.wasm",
-    "sha256": "f2e106ba2b2b5a120716d3472be815e66cbe4c531a99cc5ee72739478c38607a",
+    "sha256": "f3412997e33c3eef858c3dfae00bea70cdccf445c7518c56e8debabf7f26f088",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1454,7 +1454,7 @@
     "internalName": "StremioX",
     "version": 29,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StremioX.wasm",
-    "sha256": "29ac25c78d8681973efc2475bc77e085c5811fd1c05b585a8f1c453119761283",
+    "sha256": "784bf87750532927dc261ed7a87d0cedfe07f486e06d408e10ddf32c0c441cc0",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1473,7 +1473,7 @@
     "internalName": "SuperStream",
     "version": 45,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/SuperStream.wasm",
-    "sha256": "02fff574a7674c353d3e1d17d8de41fd3b9da09cf15f9a6219353bded5c0fe21",
+    "sha256": "96fba1875213fe8d44fe5176830813f0b7fd39b4d05feb0ddb404ff5ca5ae241",
     "status": 1,
     "language": "en",
     "tvTypes": [

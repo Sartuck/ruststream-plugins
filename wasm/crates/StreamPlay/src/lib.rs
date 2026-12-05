@@ -117,7 +117,7 @@ impl Provider for StreamPlay {
         let kind = parts.next().unwrap_or("movie");
         let id = parts.next().unwrap_or(data);
         let mut links = Vec::new();
-        for addon in ["https://nuvioapp.com", "https://torrentio.strem.fun"] {
+        for addon in ["https://torrentio.strem.fun", "https://mediafusion.elfhosted.com"] {
             if let Ok(body) = host::http_get(&format!("{addon}/stream/{kind}/{id}.json")) {
                 if let Ok(val) = serde_json::from_str::<Value>(&body) {
                     if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {

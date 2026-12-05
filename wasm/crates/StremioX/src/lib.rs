@@ -115,22 +115,35 @@ impl Provider for StremioX {
         let mut parts = data.splitn(2, '|');
         let kind = parts.next().unwrap_or("movie");
         let id = parts.next().unwrap_or(data);
-        let body = host::http_get(&format!("https://nuvioapp.com/stream/{kind}/{id}.json"))?;
-        let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
         let mut links = Vec::new();
-        if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {
-            for s in arr {
-                if let Some(u) = s.get("url").and_then(|v| v.as_str()) {
-                    let name = s.get("name").or_else(|| s.get("title")).and_then(|v| v.as_str()).unwrap_or("Stream");
-                    links.push(ExtractorLink {
-                        source: NAME.into(),
-                        name: name.into(),
-                        url: u.into(),
-                        referer: String::new(),
-                        quality: 1080,
-                        is_m3u8: u.contains(".m3u8"),
-                        ..Default::default()
-                    });
+        for addon in ["https://torrentio.strem.fun", "https://mediafusion.elfhosted.com"] {
+            let Ok(body) = host::http_get(&format!("{addon}/stream/{kind}/{id}.json")) else { continue };
+            let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {
+                for s in arr {
+                    if let Some(u) = s.get("url").and_then(|v| v.as_str()) {
+                        let name = s.get("name").or_else(|| s.get("title")).and_then(|v| v.as_str()).unwrap_or("Stream");
+                        links.push(ExtractorLink {
+                            source: NAME.into(),
+                            name: name.into(),
+                            url: u.into(),
+                            referer: String::new(),
+                            quality: 1080,
+                            is_m3u8: u.contains(".m3u8"),
+                            ..Default::default()
+                        });
+                    } else if let Some(ih) = s.get("infoHash").and_then(|v| v.as_str()) {
+                        let name = s.get("title").or_else(|| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Magnet");
+                        links.push(ExtractorLink {
+                            source: NAME.into(),
+                            name: name.into(),
+                            url: format!("magnet:?xt=urn:btih:{ih}"),
+                            referer: String::new(),
+                            quality: 1080,
+                            is_m3u8: false,
+                            ..Default::default()
+                        });
+                    }
                 }
             }
         }
