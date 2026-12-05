@@ -1,0 +1,159 @@
+use phisher_common::*;
+use ruststream_sdk::*;
+
+const MAIN_URL: &str = "https://animedekho.tv";
+const NAME: &str = "Anime Dekho";
+
+#[derive(Default)]
+pub struct AnimeDekhoProvider;
+
+fn parse_cards(html: &str) -> Vec<SearchResponse> {
+    extract_blocks(html, "a", Some("dgt-card"))
+        .into_iter()
+        .filter_map(|card| {
+            let href = select_first(card, "a", Some("href"))?;
+            let title = select_first(card, "div.dgt-card__title", None)?;
+            let poster = select_first(card, "div.dgt-card__poster img", Some("data-src"))
+                .or_else(|| select_first(card, "div.dgt-card__poster img", Some("src")))
+                .filter(|s| !s.contains("data:image"))
+                .map(|p| fix_url(MAIN_URL, &p));
+            Some(SearchResponse {
+                name: title,
+                url: fix_url(MAIN_URL, &href),
+                api_name: NAME.into(),
+                tv_type: "Anime".into(),
+                poster_url: poster,
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
+impl Provider for AnimeDekhoProvider {
+    fn info(&self) -> ProviderInfo {
+        ProviderInfo {
+            name: NAME.into(),
+            main_url: MAIN_URL.into(),
+            lang: "hi".into(),
+            supported_types: vec![
+                "Cartoon".into(),
+                "Anime".into(),
+                "AnimeMovie".into(),
+                "Movie".into(),
+                "TvSeries".into(),
+            ],
+            has_main_page: true,
+        }
+    }
+
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let data = if req.data.is_empty() {
+            "/browse/?sort=latest"
+        } else {
+            req.data.as_str()
+        };
+        let url = if data.contains("/browse/?") {
+            if page <= 1 {
+                format!("{MAIN_URL}{data}")
+            } else {
+                format!("{MAIN_URL}{data}&pg={page}")
+            }
+        } else if page <= 1 {
+            format!("{MAIN_URL}{data}")
+        } else {
+            format!("{MAIN_URL}{data}page/{page}/")
+        };
+        let html = host::http_get(&url)?;
+        let list = parse_cards(&html);
+        let has_next = select_first(&html, "a.next.page-numbers", Some("href")).is_some();
+        Ok(HomePageResponse {
+            items: vec![HomePageList {
+                name: if req.name.is_empty() {
+                    "Recently Added".into()
+                } else {
+                    req.name
+                },
+                list,
+                is_horizontal_images: false,
+            }],
+            has_next,
+        })
+    }
+
+    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
+        let url = format!("{MAIN_URL}/?s={}", url_encode(query));
+        let html = host::http_get(&url)?;
+        Ok(parse_cards(&html))
+    }
+
+    fn load(&self, url: &str) -> Result<LoadResponse, String> {
+        let html = host::http_get(url)?;
+        let title = select_first(&html, "span.dgt-titletext", None)
+            .or_else(|| og_meta(&html, "og:title"))
+            .unwrap_or_else(|| "Untitled".into());
+        let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
+        let plot = select_first(&html, "p.dgt-overview", None)
+            .or_else(|| og_meta(&html, "og:description"));
+
+        let mut episodes = Vec::new();
+        for (idx, href) in select_all(&html, "a[href*='/episode/'], a.dgt-ep", Some("href"))
+            .into_iter()
+            .enumerate()
+        {
+            let full = fix_url(MAIN_URL, &href);
+            episodes.push(Episode {
+                data: full,
+                name: Some(format!("Episode {}", idx + 1)),
+                season: Some(1),
+                episode: Some((idx + 1) as u32),
+                ..Default::default()
+            });
+        }
+
+        let tv_type = if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+                ..Default::default()
+            });
+            "Movie"
+        } else {
+            "Anime"
+        };
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: tv_type.into(),
+            plot,
+            poster_url: poster,
+            episodes,
+            ..Default::default()
+        })
+    }
+
+    fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        let html = host::http_get(data)?;
+        let mut links = Vec::new();
+        for src in select_all(&html, "iframe", Some("src")) {
+            let full = fix_url(MAIN_URL, &src);
+            if full.contains(".m3u8") || full.contains(".mp4") {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: full.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    is_m3u8: full.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+        }
+        Ok(links)
+    }
+}
+
+export_provider!(AnimeDekhoProvider);

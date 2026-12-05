@@ -1,0 +1,12 @@
+[package]
+name = "obejrzyjto"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ruststream-sdk = { path = "../../../../ruststream/rust/crates/ruststream-sdk" }
+phisher-common = { path = "../../phisher_common" }
+serde_json = "1"

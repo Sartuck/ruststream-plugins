@@ -1,0 +1,198 @@
+use phisher_common::*;
+use ruststream_sdk::*;
+use serde_json::Value;
+use std::collections::HashMap;
+
+const MAIN_URL: &str = "https://hdmovie2a.app";
+const NAME: &str = "Hdmovie2";
+
+#[derive(Default)]
+pub struct Hdmovie2;
+
+fn parse_cards(html: &str) -> Vec<SearchResponse> {
+    extract_blocks(html, "article", None)
+        .into_iter()
+        .filter_map(|card| {
+            let title = select_first(card, "div.data h3 a, h3 a, .title a", None)
+                .or_else(|| select_first(card, "div.poster img, img", Some("alt")))?;
+            let href = fix_url(MAIN_URL, &select_first(card, "a", Some("href"))?);
+            let poster = select_first(card, "div.poster img, img", Some("data-wpfc-original-src"))
+                .or_else(|| select_first(card, "div.poster img, img", Some("data-src")))
+                .or_else(|| select_first(card, "div.poster img, img", Some("src")))
+                .filter(|s| !s.contains(".gif"))
+                .map(|p| fix_url(MAIN_URL, &p));
+            Some(SearchResponse {
+                name: title,
+                url: href,
+                api_name: NAME.into(),
+                tv_type: "Movie".into(),
+                poster_url: poster,
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
+impl Provider for Hdmovie2 {
+    fn info(&self) -> ProviderInfo {
+        ProviderInfo {
+            name: NAME.into(),
+            main_url: MAIN_URL.into(),
+            lang: "hi".into(),
+            supported_types: vec!["Movie".into(), "TvSeries".into()],
+            has_main_page: true,
+        }
+    }
+
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let path = if req.data.is_empty() {
+            "movies"
+        } else {
+            req.data.trim_matches('/')
+        };
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{path}")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}")
+        };
+        let html = host::http_get(&url)?;
+        let list = parse_cards(&html);
+        Ok(HomePageResponse {
+            items: vec![HomePageList {
+                name: if req.name.is_empty() {
+                    "Movies".into()
+                } else {
+                    req.name
+                },
+                list,
+                is_horizontal_images: false,
+            }],
+            has_next: true,
+        })
+    }
+
+    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
+        let url = format!("{MAIN_URL}/search/{}", url_encode(query));
+        let html = host::http_get(&url)?;
+        Ok(parse_cards(&html))
+    }
+
+    fn load(&self, url: &str) -> Result<LoadResponse, String> {
+        let html = host::http_get(url)?;
+        let title = select_first(&html, "div.data > h1, h1", None)
+            .or_else(|| og_meta(&html, "og:title"))
+            .unwrap_or_else(|| "Untitled".into());
+        let poster = select_first(&html, "div.poster img", Some("src"))
+            .or_else(|| og_meta(&html, "og:image"))
+            .map(|p| fix_url(MAIN_URL, &p));
+        let plot = select_first(&html, "div.wp-content p", None)
+            .or_else(|| og_meta(&html, "og:description"));
+
+        let mut episodes = Vec::new();
+        for (idx, ep_html) in extract_blocks(&html, "li", None).into_iter().enumerate() {
+            let Some(href) = select_first(ep_html, "div.episodiotitle a", Some("href")) else {
+                continue;
+            };
+            let ep_name = select_first(ep_html, "div.episodiotitle a", None);
+            episodes.push(Episode {
+                data: fix_url(MAIN_URL, &href),
+                name: ep_name,
+                season: Some(1),
+                episode: Some((idx + 1) as u32),
+                ..Default::default()
+            });
+        }
+
+        let tv_type = if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+                ..Default::default()
+            });
+            "Movie"
+        } else {
+            "TvSeries"
+        };
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: tv_type.into(),
+            plot,
+            poster_url: poster,
+            episodes,
+            ..Default::default()
+        })
+    }
+
+    fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        let html = host::http_get(data)?;
+        let mut links = Vec::new();
+
+        for src in select_all(&html, "div.embed iframe, div.playex iframe, iframe", Some("src")) {
+            let full = fix_url(MAIN_URL, &src);
+            if full.starts_with("http") {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Embed".into(),
+                    url: full.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 720,
+                    is_m3u8: full.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+        }
+
+        let mut headers = HashMap::new();
+        headers.insert(
+            "Content-Type".into(),
+            "application/x-www-form-urlencoded".into(),
+        );
+        headers.insert("Referer".into(), data.into());
+
+        for li in extract_blocks(&html, "li", Some("dooplay_player_option")) {
+            let Some(post) = select_first(li, "li", Some("data-post")) else {
+                continue;
+            };
+            let nume = select_first(li, "li", Some("data-nume")).unwrap_or_else(|| "1".into());
+            let ptype = select_first(li, "li", Some("data-type")).unwrap_or_else(|| "movie".into());
+            let body = format!("action=doo_player_ajax&post={post}&nume={nume}&type={ptype}");
+            if let Ok(resp) = host::http_request(
+                "POST",
+                &format!("{MAIN_URL}/wp-admin/admin-ajax.php"),
+                Some(headers.clone()),
+                Some(&body),
+            ) {
+                if let Ok(val) = serde_json::from_str::<Value>(&resp) {
+                    if let Some(embed) = val.get("embed_url").and_then(|v| v.as_str()) {
+                        let embed_url = if embed.contains("<iframe") {
+                            select_first(embed, "iframe", Some("src")).unwrap_or_default()
+                        } else {
+                            embed.to_string()
+                        };
+                        let full = fix_url(MAIN_URL, &embed_url);
+                        if full.starts_with("http") {
+                            links.push(ExtractorLink {
+                                source: NAME.into(),
+                                name: format!("Server {nume}"),
+                                url: full.clone(),
+                                referer: format!("{MAIN_URL}/"),
+                                quality: 720,
+                                is_m3u8: full.contains(".m3u8"),
+                                ..Default::default()
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(links)
+    }
+}
+
+export_provider!(Hdmovie2);

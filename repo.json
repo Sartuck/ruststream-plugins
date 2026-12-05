@@ -1,0 +1,8 @@
+{
+  "name": "Phisher Repo (RustStream Port)",
+  "description": "RustStream WASM & Tier-1 declarative port of phisher98/cloudstream-extensions-phisher",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/plugins.json"
+  ]
+}

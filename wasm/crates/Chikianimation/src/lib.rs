@@ -1,0 +1,183 @@
+use phisher_common::*;
+use ruststream_sdk::*;
+
+const MAIN_URL: &str = "https://chikianimation.com";
+const NAME: &str = "Chikianimation";
+
+#[derive(Default)]
+pub struct Chikianimation;
+
+fn parse_cards(html: &str) -> Vec<SearchResponse> {
+    extract_blocks(html, "article", Some("bs"))
+        .into_iter()
+        .filter_map(|card| {
+            let href = fix_url(MAIN_URL, &select_first(card, "div.bsx a", Some("href"))?);
+            let title = select_first(card, "div.bsx a", Some("title"))
+                .or_else(|| select_first(card, "div.bsx .tt", None))
+                .or_else(|| select_first(card, "div.bsx a", None))?;
+            let poster = select_first(card, "div.limit img", Some("data-src"))
+                .or_else(|| select_first(card, "img", Some("data-src")))
+                .or_else(|| select_first(card, "img", Some("src")))
+                .map(|p| fix_url(MAIN_URL, &p));
+            Some(SearchResponse {
+                name: title,
+                url: href,
+                api_name: NAME.into(),
+                tv_type: "Anime".into(),
+                poster_url: poster,
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
+fn parse_first_u32(s: &str) -> Option<u32> {
+    let mut digits = String::new();
+    for ch in s.chars() {
+        if ch.is_ascii_digit() {
+            digits.push(ch);
+        } else if !digits.is_empty() {
+            break;
+        }
+    }
+    digits.parse().ok()
+}
+
+impl Provider for Chikianimation {
+    fn info(&self) -> ProviderInfo {
+        ProviderInfo {
+            name: NAME.into(),
+            main_url: MAIN_URL.into(),
+            lang: "zh".into(),
+            supported_types: vec!["Anime".into(), "Movie".into()],
+            has_main_page: true,
+        }
+    }
+
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let data = if req.data.is_empty() {
+            "anime/?status=&type=&order=update"
+        } else {
+            req.data.trim_start_matches('/')
+        };
+        let url = format!("{MAIN_URL}/{data}&page={page}");
+        let html = host::http_get(&url)?;
+        let list = parse_cards(&html);
+        let has_next = !list.is_empty();
+        Ok(HomePageResponse {
+            items: vec![HomePageList {
+                name: if req.name.is_empty() { "Recently Updated".into() } else { req.name },
+                list,
+                is_horizontal_images: false,
+            }],
+            has_next,
+        })
+    }
+
+    fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
+        let url = format!("{MAIN_URL}/page/{page}/?s={}", url_encode(query));
+        let html = host::http_get(&url)?;
+        Ok(parse_cards(&html))
+    }
+
+    fn load(&self, url: &str) -> Result<LoadResponse, String> {
+        let html = host::http_get(url)?;
+        let title = select_first(&html, "h1.entry-title, h1", None).unwrap_or_else(|| "Untitled".into());
+        let poster = select_first(&html, "div.thumb img, .thumb img", Some("data-src"))
+            .or_else(|| select_first(&html, "div.thumb img, .thumb img", Some("src")))
+            .or_else(|| og_meta(&html, "og:image"))
+            .map(|p| fix_url(MAIN_URL, &p));
+        let plot = select_first(
+            &html,
+            "div.entry-content[itemprop=description], div.synp .entry-content, div.entry-content",
+            None,
+        );
+
+        let mut episodes = Vec::new();
+        for (idx, li) in extract_blocks(&html, "li", None).into_iter().enumerate() {
+            if !li.contains("epl-num") && !li.contains("num-epi") && !li.contains("epl-title") {
+                continue;
+            }
+            let Some(href) = select_first(li, "a", Some("href")) else { continue };
+            let ep_text = select_first(li, ".epl-num, .num-epi", None);
+            let ep_num = ep_text
+                .as_deref()
+                .and_then(parse_first_u32)
+                .unwrap_or((idx + 1) as u32);
+            episodes.push(Episode {
+                data: fix_url(MAIN_URL, &href),
+                name: ep_text,
+                season: Some(1),
+                episode: Some(ep_num),
+                ..Default::default()
+            });
+        }
+        episodes.reverse();
+
+        let is_movie = episodes.is_empty();
+        if is_movie {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+                ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: if is_movie { "Movie".into() } else { "Anime".into() },
+            plot,
+            poster_url: poster,
+            episodes,
+            ..Default::default()
+        })
+    }
+
+    fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        let html = host::http_get(data)?;
+        let mut links = Vec::new();
+        for b64 in select_all(&html, ".mobius option, select.mirror option", Some("value")) {
+            let trimmed = b64.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Ok(decoded) = host::base64_decode(trimmed) {
+                if let Some(src) = select_first(&decoded, "iframe", Some("src")) {
+                    let full = fix_url(MAIN_URL, &src);
+                    links.push(ExtractorLink {
+                        source: NAME.into(),
+                        name: "Embed".into(),
+                        url: full.clone(),
+                        referer: format!("{MAIN_URL}/"),
+                        quality: 720,
+                        is_m3u8: full.contains(".m3u8"),
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+        if links.is_empty() {
+            for src in select_all(&html, "#pembed iframe, .player iframe, iframe", Some("src")) {
+                let full = fix_url(MAIN_URL, &src);
+                if !full.is_empty() {
+                    links.push(ExtractorLink {
+                        source: NAME.into(),
+                        name: "Embed".into(),
+                        url: full.clone(),
+                        referer: format!("{MAIN_URL}/"),
+                        quality: 720,
+                        is_m3u8: full.contains(".m3u8"),
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+        Ok(links)
+    }
+}
+
+export_provider!(Chikianimation);

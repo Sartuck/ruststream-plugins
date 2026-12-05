@@ -1,0 +1,213 @@
+use phisher_common::*;
+use ruststream_sdk::*;
+use serde_json::Value;
+
+const MAIN_URL: &str = "https://huh.xdmovies.wtf";
+const NAME: &str = "XD Movies";
+
+#[derive(Default)]
+pub struct XDMovies;
+
+fn parse_grid(html: &str) -> Vec<SearchResponse> {
+    let grid = between(html, "movie-grid", "</section>")
+        .or_else(|| between(html, "movie-grid", "</div>"))
+        .unwrap_or(html);
+    extract_blocks(grid, "a", None)
+        .into_iter()
+        .filter_map(|card| {
+            let href = select_first(card, "a", Some("href"))?;
+            let title = select_first(card, "img", Some("alt"))
+                .or_else(|| select_first(card, "h3, h2, .title", None))
+                .or_else(|| select_first(card, "a", Some("title")))?;
+            let poster = select_first(card, "img", Some("data-src"))
+                .or_else(|| select_first(card, "img", Some("src")))
+                .map(|p| fix_url(MAIN_URL, &p));
+            Some(SearchResponse {
+                name: title,
+                url: fix_url(MAIN_URL, &href),
+                api_name: NAME.into(),
+                tv_type: "Movie".into(),
+                poster_url: poster,
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
+fn is_direct_media(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.contains(".mkv") || lower.contains(".mp4") || lower.contains(".m3u8")
+}
+
+impl Provider for XDMovies {
+    fn info(&self) -> ProviderInfo {
+        ProviderInfo {
+            name: NAME.into(),
+            main_url: MAIN_URL.into(),
+            lang: "en".into(),
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
+            has_main_page: true,
+        }
+    }
+
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let url = if req.data.is_empty() || req.data == "Homepage" {
+            MAIN_URL.to_string()
+        } else {
+            let sep = if req.data.contains('?') { '&' } else { '?' };
+            format!("{MAIN_URL}/{}{sep}page={page}", req.data.trim_start_matches('/'))
+        };
+        let html = host::http_get(&url)?;
+        let list = parse_grid(&html);
+        Ok(HomePageResponse {
+            items: vec![HomePageList {
+                name: if req.name.is_empty() {
+                    "HomePage".into()
+                } else {
+                    req.name
+                },
+                list,
+                is_horizontal_images: false,
+            }],
+            has_next: true,
+        })
+    }
+
+    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
+        let url = format!(
+            "{MAIN_URL}/php/search_api.php?query={}&fuzzy=true",
+            url_encode(query)
+        );
+        let body = host::http_get(&url)?;
+        let Ok(val) = serde_json::from_str::<Value>(&body) else {
+            return Ok(vec![]);
+        };
+        let arr = val
+            .as_array()
+            .or_else(|| val.get("results").and_then(|v| v.as_array()))
+            .or_else(|| val.get("data").and_then(|v| v.as_array()));
+        let Some(items) = arr else {
+            return Ok(vec![]);
+        };
+        Ok(items
+            .iter()
+            .filter_map(|item| {
+                let title = item
+                    .get("title")
+                    .or_else(|| item.get("name"))
+                    .and_then(|v| v.as_str())?
+                    .to_string();
+                let raw_url = item
+                    .get("url")
+                    .or_else(|| item.get("path"))
+                    .or_else(|| item.get("slug"))
+                    .and_then(|v| v.as_str())?;
+                let poster = item
+                    .get("poster")
+                    .or_else(|| item.get("image"))
+                    .and_then(|v| v.as_str())
+                    .map(|p| fix_url(MAIN_URL, p));
+                Some(SearchResponse {
+                    name: title,
+                    url: fix_url(MAIN_URL, raw_url),
+                    api_name: NAME.into(),
+                    tv_type: "Movie".into(),
+                    poster_url: poster,
+                    ..Default::default()
+                })
+            })
+            .collect())
+    }
+
+    fn load(&self, url: &str) -> Result<LoadResponse, String> {
+        let html = host::http_get(url)?;
+        let title = select_first(&html, "h1", None)
+            .or_else(|| og_meta(&html, "og:title"))
+            .unwrap_or_else(|| "Untitled".into());
+        let poster = og_meta(&html, "og:image")
+            .or_else(|| select_first(&html, "img", Some("src")))
+            .map(|p| fix_url(MAIN_URL, &p));
+        let plot = og_meta(&html, "og:description");
+
+        let mut episodes = Vec::new();
+        let mut seen = Vec::new();
+        for href in select_all(&html, "a[href]", Some("href")) {
+            let full = fix_url(MAIN_URL, &href);
+            if full.is_empty() || seen.contains(&full) {
+                continue;
+            }
+            let lower = full.to_ascii_lowercase();
+            if lower.contains("hubcloud")
+                || lower.contains("hubdrive")
+                || lower.contains("hubcdn")
+                || lower.contains("pixeldrain")
+                || is_direct_media(&lower)
+            {
+                seen.push(full.clone());
+                let idx = episodes.len() + 1;
+                episodes.push(Episode {
+                    data: full,
+                    name: Some(format!("Link {idx}")),
+                    season: Some(1),
+                    episode: Some(idx as u32),
+                    ..Default::default()
+                });
+            }
+        }
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+                ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: "Movie".into(),
+            plot,
+            poster_url: poster,
+            episodes,
+            ..Default::default()
+        })
+    }
+
+    fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        if is_direct_media(data) {
+            return Ok(vec![ExtractorLink {
+                source: NAME.into(),
+                name: NAME.into(),
+                url: data.into(),
+                referer: format!("{MAIN_URL}/"),
+                quality: 1080,
+                is_m3u8: data.to_ascii_lowercase().contains(".m3u8"),
+                ..Default::default()
+            }]);
+        }
+
+        let html = host::http_get(data)?;
+        let mut links = Vec::new();
+        for href in select_all(&html, "a[href]", Some("href")) {
+            let full = fix_url(data, &href);
+            if is_direct_media(&full) || full.contains("workers.dev") || full.contains("pixeldrain") {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Direct".into(),
+                    url: full.clone(),
+                    referer: data.into(),
+                    quality: 1080,
+                    is_m3u8: full.to_ascii_lowercase().contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+        }
+        Ok(links)
+    }
+}
+
+export_provider!(XDMovies);

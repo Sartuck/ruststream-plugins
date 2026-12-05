@@ -1,0 +1,183 @@
+use phisher_common::*;
+use ruststream_sdk::*;
+use std::collections::HashMap;
+
+const MAIN_URL: &str = "https://ww1.goojara.to";
+const NAME: &str = "Goojara";
+
+#[derive(Default)]
+pub struct Goojara;
+
+fn default_headers() -> HashMap<String, String> {
+    let mut h = HashMap::new();
+    h.insert("Referer".into(), format!("{MAIN_URL}/"));
+    h.insert(
+        "User-Agent".into(),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0".into(),
+    );
+    h
+}
+
+fn parse_cards(html: &str) -> Vec<SearchResponse> {
+    let mut out = Vec::new();
+    let container = select_first(html, "#xbrd > div:nth-child(4)", None);
+    let _ = container;
+    for card in extract_blocks(html, "a", None) {
+        let Some(title) = select_first(card, "span.mtl", None) else {
+            continue;
+        };
+        let Some(href) = select_first(card, "a", Some("href")) else {
+            continue;
+        };
+        let poster = select_first(card, "img", Some("data-src"))
+            .or_else(|| select_first(card, "img", Some("src")))
+            .map(|p| fix_url(MAIN_URL, &p));
+        out.push(SearchResponse {
+            name: title,
+            url: fix_url(MAIN_URL, &href),
+            api_name: NAME.into(),
+            tv_type: "Movie".into(),
+            poster_url: poster,
+            ..Default::default()
+        });
+    }
+    out
+}
+
+impl Provider for Goojara {
+    fn info(&self) -> ProviderInfo {
+        ProviderInfo {
+            name: NAME.into(),
+            main_url: MAIN_URL.into(),
+            lang: "en".into(),
+            supported_types: vec!["Movie".into(), "TvSeries".into()],
+            has_main_page: true,
+        }
+    }
+
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let path = if req.data.is_empty() {
+            "watch-movies-recent"
+        } else {
+            req.data.trim_start_matches('/')
+        };
+        let url = format!("{MAIN_URL}/{path}?p={page}");
+        let html = host::http_request("GET", &url, Some(default_headers()), None)?;
+        let list = parse_cards(&html);
+        Ok(HomePageResponse {
+            items: vec![HomePageList {
+                name: if req.name.is_empty() {
+                    "Recently Updated Movies".into()
+                } else {
+                    req.name
+                },
+                list,
+                is_horizontal_images: false,
+            }],
+            has_next: true,
+        })
+    }
+
+    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
+        let mut h = default_headers();
+        h.insert(
+            "Content-Type".into(),
+            "application/x-www-form-urlencoded".into(),
+        );
+        let body = format!("z=Mwxxa3Vnaw&x=b3716e05ff&q={}", url_encode(query));
+        let html = host::http_request("POST", &format!("{MAIN_URL}/xmre.php"), Some(h), Some(&body))?;
+        let mut out = Vec::new();
+        for block in extract_blocks(&html, "li", None) {
+            let Some(href) = select_first(block, "a", Some("href")) else {
+                continue;
+            };
+            let title = select_first(block, "a", None).unwrap_or_else(|| "Untitled".into());
+            out.push(SearchResponse {
+                name: title,
+                url: fix_url(MAIN_URL, &href),
+                api_name: NAME.into(),
+                tv_type: "Movie".into(),
+                ..Default::default()
+            });
+        }
+        Ok(out)
+    }
+
+    fn load(&self, url: &str) -> Result<LoadResponse, String> {
+        let html = host::http_request("GET", url, Some(default_headers()), None)?;
+        let title = select_first(&html, "h1", None)
+            .or_else(|| og_meta(&html, "og:title"))
+            .unwrap_or_else(|| "Untitled".into());
+        let poster = og_meta(&html, "og:image")
+            .or_else(|| select_first(&html, "img.im", Some("src")))
+            .map(|p| fix_url(MAIN_URL, &p));
+        let plot = select_first(&html, "div.fset p", None)
+            .or_else(|| og_meta(&html, "og:description"));
+
+        let mut episodes = Vec::new();
+        for (idx, href) in select_all(&html, "div.seho a, #ep a", Some("href"))
+            .into_iter()
+            .enumerate()
+        {
+            let ep_url = fix_url(MAIN_URL, &href);
+            if !ep_url.is_empty() {
+                episodes.push(Episode {
+                    data: ep_url,
+                    name: Some(format!("Episode {}", idx + 1)),
+                    season: Some(1),
+                    episode: Some((idx + 1) as u32),
+                    ..Default::default()
+                });
+            }
+        }
+
+        let tv_type = if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+                ..Default::default()
+            });
+            "Movie"
+        } else {
+            "TvSeries"
+        };
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: tv_type.into(),
+            plot,
+            poster_url: poster,
+            episodes,
+            ..Default::default()
+        })
+    }
+
+    fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        let html = host::http_request("GET", data, Some(default_headers()), None)?;
+        let mut links = Vec::new();
+        for href in select_all(&html, "#drl a, iframe", Some("href"))
+            .into_iter()
+            .chain(select_all(&html, "iframe", Some("src")))
+        {
+            let full = fix_url(MAIN_URL, &href);
+            if full.starts_with("http") {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: full.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 720,
+                    is_m3u8: full.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+        }
+        Ok(links)
+    }
+}
+
+export_provider!(Goojara);

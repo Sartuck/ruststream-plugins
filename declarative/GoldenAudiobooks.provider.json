@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "name": "GoldenAudiobooks",
+  "mainUrl": "https://goldenaudiobooks.com",
+  "lang": "en",
+  "tvTypes": ["Others"],
+  "mainPage": {
+    "urlTemplate": "{mainUrl}/page/{page}/",
+    "listName": "Latest Audiobooks",
+    "itemSelector": "article, .post, .ilovewp-post, .pt-cv-content-item",
+    "nameSelector": "h2.entry-title a, h2 a, .pt-cv-title a",
+    "urlSelector": "h2.entry-title a, h2 a, .pt-cv-title a",
+    "posterSelector": "img",
+    "posterAttr": "src"
+  },
+  "search": {
+    "urlTemplate": "{mainUrl}/?s={query}",
+    "itemSelector": "article, .post, .ilovewp-post",
+    "nameSelector": "h2.entry-title a, h2 a, .pt-cv-title a",
+    "urlSelector": "h2.entry-title a, h2 a, .pt-cv-title a",
+    "posterSelector": "img",
+    "posterAttr": "src"
+  },
+  "load": {
+    "titleSelector": "h1.entry-title, h1, .title-page",
+    "plotSelector": ".entry-content p, article p",
+    "posterSelector": ".entry-content img, article img",
+    "episodeSelector": "audio source",
+    "episodeNameSelector": ".",
+    "episodeUrlSelector": ".",
+    "episodeUrlAttr": "src"
+  },
+  "loadLinks": {
+    "isM3u8": false
+  }
+}
