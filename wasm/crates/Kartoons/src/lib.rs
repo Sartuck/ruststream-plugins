@@ -225,7 +225,7 @@ impl Provider for Kartoons {
                 }
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, SITE_URL))
     }
 }
 

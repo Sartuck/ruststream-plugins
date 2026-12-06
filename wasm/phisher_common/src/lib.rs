@@ -132,21 +132,26 @@ pub fn is_direct_media_url(url: &str) -> bool {
         return false;
     }
     let path = lower.split('?').next().unwrap_or(&lower);
-    if path.ends_with(".m3u8")
-        || path.ends_with(".mp4")
-        || path.ends_with(".mkv")
-        || path.ends_with(".webm")
-        || path.ends_with(".mp3")
-        || path.ends_with(".m4a")
-        || path.ends_with(".ts")
-        || path.ends_with(".avi")
-        || path.ends_with(".mov")
+    let after_scheme = path.strip_prefix("https://").or_else(|| path.strip_prefix("http://")).unwrap_or(path);
+    let has_file_path = after_scheme.contains('/');
+    if has_file_path
+        && (path.ends_with(".m3u8")
+            || path.ends_with(".mp4")
+            || path.ends_with(".mkv")
+            || path.ends_with(".webm")
+            || path.ends_with(".mp3")
+            || path.ends_with(".m4a")
+            || path.ends_with(".ts")
+            || path.ends_with(".avi")
+            || path.ends_with(".mov")
+            || path.ends_with(".mpd"))
     {
         return true;
     }
     lower.contains(".m3u8?")
         || lower.contains(".mp4?")
         || lower.contains(".mkv?")
+        || lower.contains(".mpd?")
         || lower.contains("pixeldrain.com/api/file/")
         || lower.contains("googlevideo.com/videoplayback")
         || lower.contains("workers.dev/")
@@ -238,9 +243,14 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
         }
     }
 
-    let mut search_texts = vec![html.to_string()];
-    if let Some(unpacked) = unpack_js(html) {
-        search_texts.push(unpacked);
+    let mut search_texts = vec![html.replace("\\/", "/")];
+    let mut unpack_pos = 0;
+    while let Some(rel) = html[unpack_pos..].find("eval(function(p,a,c,k,e,") {
+        let start = unpack_pos + rel;
+        if let Some(unpacked) = unpack_js(&html[start..]) {
+            search_texts.push(unpacked.replace("\\/", "/"));
+        }
+        unpack_pos = start + 14;
     }
     for text in search_texts {
         for pat in ["https://", "http://"] {
@@ -253,7 +263,9 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
                     .unwrap_or(text.len());
                 let candidate = &text[start..end];
                 if is_direct_media_url(candidate) {
-                    push_unique(&mut out, candidate.to_string());
+                    if !out.iter().any(|existing| existing.starts_with(candidate) && existing.len() > candidate.len()) {
+                        push_unique(&mut out, candidate.to_string());
+                    }
                 } else if candidate.contains("pixeldrain.com/u/") {
                     if let Some(id) = candidate.rsplit('/').next() {
                         push_unique(&mut out, format!("https://pixeldrain.com/api/file/{id}"));
@@ -359,7 +371,10 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         return vec![];
     };
     if let Some(redirected) = decode_redirect_url(trimmed, &html) {
-        return resolve_embed_to_media(&redirected, trimmed, depth);
+        if depth <= 1 {
+            return vec![];
+        }
+        return resolve_embed_to_media(&redirected, trimmed, depth - 1);
     }
     let direct = extract_media_urls_from_html(&html, trimmed);
     if !direct.is_empty() || depth <= 1 {
@@ -367,6 +382,32 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
     }
 
     let mut candidates = Vec::new();
+    for meta in select_all(&html, "meta[http-equiv]", Some("content")) {
+        let lower = meta.to_ascii_lowercase();
+        if let Some(idx) = lower.find("url=") {
+            let target = meta[idx + 4..].trim().trim_matches(|c| c == '\'' || c == '"');
+            let full = fix_url(trimmed, target);
+            if full.starts_with("http") && full != trimmed {
+                push_unique(&mut candidates, full);
+            }
+        }
+    }
+    for pat in [
+        "window.location.href = \"",
+        "window.location.href=\"",
+        "window.location.href = '",
+        "window.location.replace(\"",
+        "window.location.replace('",
+        "location.href = \"",
+        "location.href=\"",
+    ] {
+        if let Some(target) = between(&html, pat, if pat.ends_with('\'') { "'" } else { "\"" }) {
+            let full = fix_url(trimmed, target);
+            if full.starts_with("http") && full != trimmed {
+                push_unique(&mut candidates, full);
+            }
+        }
+    }
     for next_url in select_all(&html, "iframe[src]", Some("src"))
         .into_iter()
         .chain(select_all(&html, "iframe[data-src]", Some("data-src")))
@@ -491,9 +532,26 @@ pub fn dahmer_movies_links(
     let ep_tag_1 = format!("S{season:02}E{episode:02}");
     let ep_tag_2 = format!("s{season:02}e{episode:02}");
 
+    let mut headers = HashMap::new();
+    headers.insert(
+        "User-Agent".into(),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".into(),
+    );
+    headers.insert(
+        "Accept".into(),
+        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8".into(),
+    );
+    headers.insert("Referer".into(), "https://a.111477.xyz/".into());
+
     for dir_url in dir_urls {
-        let Ok(html) = host::http_get(&dir_url) else {
-            continue;
+        let html = match host::http_request("GET", &dir_url, Some(headers.clone()), None) {
+            Ok(h) => h,
+            Err(e) => {
+                if e.contains("429") {
+                    break;
+                }
+                continue;
+            }
         };
         for href in select_all(&html, "a[href]", Some("href")) {
             let lower = href.to_ascii_lowercase();

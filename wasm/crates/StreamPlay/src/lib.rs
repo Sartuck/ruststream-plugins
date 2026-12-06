@@ -116,39 +116,16 @@ impl Provider for StreamPlay {
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
         let parts: Vec<&str> = data.split('|').collect();
         let kind = parts.first().copied().unwrap_or("movie");
-        let id = parts.get(1).copied().unwrap_or(data);
+        let _id = parts.get(1).copied().unwrap_or(data);
         let title = parts.get(2).copied().unwrap_or("");
         let year = parts.get(3).copied().unwrap_or("");
         let season: u32 = parts.get(4).and_then(|s| s.parse().ok()).unwrap_or(1);
         let episode: u32 = parts.get(5).and_then(|s| s.parse().ok()).unwrap_or(1);
 
-        let mut links = Vec::new();
-        if !title.is_empty() {
-            links.extend(dahmer_movies_links(kind, title, year, season, episode));
+        if title.is_empty() {
+            return Ok(vec![]);
         }
-        for addon in ["https://mediafusion.elfhosted.com"] {
-            if let Ok(body) = host::http_get(&format!("{addon}/stream/{kind}/{id}.json")) {
-                if let Ok(val) = serde_json::from_str::<Value>(&body) {
-                    if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {
-                        for s in arr {
-                            if let Some(u) = s.get("url").and_then(|v| v.as_str()) {
-                                let name = s.get("name").or_else(|| s.get("title")).and_then(|v| v.as_str()).unwrap_or("Stream");
-                                links.push(ExtractorLink {
-                                    source: NAME.into(),
-                                    name: name.into(),
-                                    url: u.into(),
-                                    referer: String::new(),
-                                    quality: 1080,
-                                    is_m3u8: u.contains(".m3u8"),
-                                    ..Default::default()
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Ok(links)
+        Ok(dahmer_movies_links(kind, title, year, season, episode))
     }
 }
 

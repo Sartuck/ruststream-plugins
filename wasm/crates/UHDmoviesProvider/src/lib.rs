@@ -154,27 +154,20 @@ impl Provider for UHDmoviesProvider {
             }]);
         }
 
-        let html = host::http_get(data)?;
-        let mut links = Vec::new();
-        for href in select_all(&html, "a[href]", Some("href")) {
-            let full = fix_url(data, &href);
-            if is_direct_media(&full)
-                || full.contains("workers.dev")
-                || full.contains("pixeldrain")
-                || full.contains("hubcdn")
-            {
-                links.push(ExtractorLink {
-                    source: NAME.into(),
-                    name: "Direct".into(),
-                    url: full.clone(),
-                    referer: data.into(),
-                    quality: 1080,
-                    is_m3u8: full.to_ascii_lowercase().contains(".m3u8"),
-                    ..Default::default()
-                });
-            }
-        }
-        Ok(resolve_links_list(links, MAIN_URL))
+        let resolved = resolve_embed_to_media(data, MAIN_URL, 4);
+        let links = resolved
+            .into_iter()
+            .map(|media| ExtractorLink {
+                source: NAME.into(),
+                name: "Direct".into(),
+                is_m3u8: media.to_ascii_lowercase().contains(".m3u8"),
+                url: media,
+                referer: data.into(),
+                quality: 1080,
+                ..Default::default()
+            })
+            .collect();
+        Ok(links)
     }
 }
 

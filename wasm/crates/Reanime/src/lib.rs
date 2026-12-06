@@ -111,7 +111,7 @@ impl Provider for Reanime {
                 }
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

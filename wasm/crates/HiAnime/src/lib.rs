@@ -165,8 +165,35 @@ impl Provider for HiAnime {
                     });
                 }
             }
+            if let Some(servers_html) = val.get("html").and_then(|v| v.as_str()) {
+                for server_id in select_all(servers_html, "[data-id]", Some("data-id")) {
+                    if server_id.trim().is_empty() {
+                        continue;
+                    }
+                    if let Ok(src_resp) = host::http_get(&format!(
+                        "{MAIN_URL}/api/theme/episode/sources?id={}",
+                        server_id.trim()
+                    )) {
+                        if let Ok(src_val) = serde_json::from_str::<Value>(&src_resp) {
+                            if let Some(link) = src_val.get("link").and_then(|v| v.as_str()) {
+                                if link.starts_with("http") {
+                                    links.push(ExtractorLink {
+                                        source: NAME.into(),
+                                        name: "HiAnime".into(),
+                                        url: link.into(),
+                                        referer: format!("{MAIN_URL}/"),
+                                        quality: 1080,
+                                        is_m3u8: link.contains(".m3u8"),
+                                        ..Default::default()
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

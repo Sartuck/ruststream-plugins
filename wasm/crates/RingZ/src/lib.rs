@@ -124,7 +124,7 @@ impl Provider for RingZ {
                 }
             }
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 
