@@ -73,6 +73,7 @@ impl Provider for ShowBox {
         let title = meta.get("name").and_then(|v| v.as_str()).unwrap_or("Title").to_string();
         let kind = meta.get("type").and_then(|v| v.as_str()).unwrap_or("movie");
         let id = meta.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let year = meta.get("releaseInfo").or_else(|| meta.get("year")).and_then(|v| v.as_str()).unwrap_or("");
         let poster = meta.get("poster").and_then(|v| v.as_str()).map(str::to_string);
         let plot = meta.get("description").and_then(|v| v.as_str()).map(str::to_string);
         let mut episodes = Vec::new();
@@ -83,7 +84,7 @@ impl Provider for ShowBox {
                 let ep_id = v.get("id").and_then(|x| x.as_str()).unwrap_or(id);
                 let ep_name = v.get("title").or_else(|| v.get("name")).and_then(|x| x.as_str()).map(str::to_string);
                 episodes.push(Episode {
-                    data: format!("{kind}|{ep_id}"),
+                    data: format!("{kind}|{ep_id}|{title}|{year}|{s}|{e}"),
                     name: ep_name,
                     season: Some(s),
                     episode: Some(e),
@@ -94,7 +95,7 @@ impl Provider for ShowBox {
         let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
         if episodes.is_empty() {
             episodes.push(Episode {
-                data: format!("{kind}|{id}"),
+                data: format!("{kind}|{id}|{title}|{year}|1|1"),
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
@@ -114,43 +115,16 @@ impl Provider for ShowBox {
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let mut parts = data.splitn(2, '|');
-        let kind = parts.next().unwrap_or("movie");
-        let id = parts.next().unwrap_or(data);
-        let mut links = Vec::new();
-        for addon in ["https://torrentio.strem.fun", "https://mediafusion.elfhosted.com"] {
-            let stream_url = format!("{addon}/stream/{kind}/{id}.json");
-            let Ok(body) = host::http_get(&stream_url) else { continue };
-            let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
-            if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {
-                for s in arr {
-                    if let Some(u) = s.get("url").and_then(|v| v.as_str()) {
-                        let name = s.get("name").or_else(|| s.get("title")).and_then(|v| v.as_str()).unwrap_or("Stream");
-                        links.push(ExtractorLink {
-                            source: NAME.into(),
-                            name: name.into(),
-                            url: u.into(),
-                            referer: format!("{MAIN_URL}/"),
-                            quality: 1080,
-                            is_m3u8: u.contains(".m3u8"),
-                            ..Default::default()
-                        });
-                    } else if let Some(ih) = s.get("infoHash").and_then(|v| v.as_str()) {
-                        let name = s.get("title").or_else(|| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Magnet");
-                        links.push(ExtractorLink {
-                            source: NAME.into(),
-                            name: name.into(),
-                            url: format!("magnet:?xt=urn:btih:{ih}"),
-                            referer: String::new(),
-                            quality: 1080,
-                            is_m3u8: false,
-                            ..Default::default()
-                        });
-                    }
-                }
-            }
+        let parts: Vec<&str> = data.split('|').collect();
+        let kind = parts.first().copied().unwrap_or("movie");
+        let title = parts.get(2).copied().unwrap_or("");
+        let year = parts.get(3).copied().unwrap_or("");
+        let season: u32 = parts.get(4).and_then(|s| s.parse().ok()).unwrap_or(1);
+        let episode: u32 = parts.get(5).and_then(|s| s.parse().ok()).unwrap_or(1);
+        if title.is_empty() {
+            return Ok(vec![]);
         }
-        Ok(links)
+        Ok(dahmer_movies_links(kind, title, year, season, episode))
     }
 }
 

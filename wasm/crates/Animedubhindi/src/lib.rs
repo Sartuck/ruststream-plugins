@@ -200,7 +200,7 @@ impl Provider for Animedubhindi {
                 ..Default::default()
             });
         }
-        Ok(links)
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

@@ -164,7 +164,7 @@
     "internalName": "Animedubhindi",
     "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animedubhindi.wasm",
-    "sha256": "279969ed084690fd2ca510ba5f0506841bea40615c30dc2fe3f39b9048c02558",
+    "sha256": "214d509504da32404fd9145d55b2c37c30161e967b48f617f425affd90e0731f",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1390,7 +1390,7 @@
     "internalName": "ShowBox",
     "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ShowBox.wasm",
-    "sha256": "6f552cc63a7e1c54a6f48519e175a534a6619d2304a029ef0db5588b35a48077",
+    "sha256": "338703ff814185df21bada658787e673ebb61dd45dd75f2d49d6a16f166e907f",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1411,7 +1411,7 @@
     "internalName": "StreamPlay",
     "version": 719,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StreamPlay.wasm",
-    "sha256": "e6b822c96812bbb7b5ec8e66593f1a06133e6d97a13a44de6bb436b986c35f88",
+    "sha256": "908648a8cbee9f2b55210869923facc132d7de6e813cf39528dfd9fa41b574a6",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1454,7 +1454,7 @@
     "internalName": "StremioX",
     "version": 29,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StremioX.wasm",
-    "sha256": "07d33dc91fcb432178dfe7d4947a009f352014ae8ae6a0dd44156704c01b4ec6",
+    "sha256": "bf8c1cf7c90bca8a98fdab0d861bfd2b39f9ac677a10cf111876acc3d1e9126e",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1473,7 +1473,7 @@
     "internalName": "SuperStream",
     "version": 45,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/SuperStream.wasm",
-    "sha256": "2ba0459d6a59a5bb1ff9ad2c6d2a595e8af1688f5aa6953f39aa47a43dc0128e",
+    "sha256": "edca84493bf2dc96ffd8da7fa45bfcd75ac5210208b3004262707063d889a1f9",
     "status": 1,
     "language": "en",
     "tvTypes": [

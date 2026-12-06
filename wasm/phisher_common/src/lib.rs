@@ -432,3 +432,103 @@ pub fn resolve_links_list(
     }
     out
 }
+
+fn path_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            b' ' => out.push_str("%20"),
+            _ => {
+                out.push('%');
+                out.push_str(&format!("{b:02X}"));
+            }
+        }
+    }
+    out
+}
+
+/// Fetch direct `.mkv`/`.mp4` links from DahmerMovies (`https://a.111477.xyz`) for a movie or episode.
+pub fn dahmer_movies_links(
+    kind: &str,
+    title: &str,
+    year: &str,
+    season: u32,
+    episode: u32,
+) -> Vec<ruststream_sdk::ExtractorLink> {
+    let mut out = Vec::new();
+    let clean_year = year.trim().chars().take(4).collect::<String>();
+    let dir_urls: Vec<String> = if kind == "series" {
+        let mut v = vec![format!(
+            "https://a.111477.xyz/tvs/{}/Season%20{season}/",
+            path_encode(title)
+        )];
+        if clean_year.len() == 4 {
+            v.insert(
+                0,
+                format!(
+                    "https://a.111477.xyz/tvs/{}/Season%20{season}/",
+                    path_encode(&format!("{title} ({clean_year})"))
+                ),
+            );
+        }
+        v
+    } else {
+        let mut v = Vec::new();
+        if clean_year.len() == 4 {
+            v.push(format!(
+                "https://a.111477.xyz/movies/{}/",
+                path_encode(&format!("{title} ({clean_year})"))
+            ));
+        }
+        v.push(format!(
+            "https://a.111477.xyz/movies/{}/",
+            path_encode(title)
+        ));
+        v
+    };
+
+    let ep_tag_1 = format!("S{season:02}E{episode:02}");
+    let ep_tag_2 = format!("s{season:02}e{episode:02}");
+
+    for dir_url in dir_urls {
+        let Ok(html) = host::http_get(&dir_url) else {
+            continue;
+        };
+        for href in select_all(&html, "a[href]", Some("href")) {
+            let lower = href.to_ascii_lowercase();
+            if !(lower.ends_with(".mkv") || lower.ends_with(".mp4") || lower.ends_with(".avi")) {
+                continue;
+            }
+            if kind == "series" && !href.contains(&ep_tag_1) && !lower.contains(&ep_tag_2) {
+                continue;
+            }
+            let full = fix_url("https://a.111477.xyz", &href);
+            let name = href
+                .rsplit('/')
+                .next()
+                .unwrap_or("Direct")
+                .replace("%20", " ");
+            let quality = if lower.contains("2160") || lower.contains("4k") {
+                2160
+            } else if lower.contains("1080") {
+                1080
+            } else {
+                720
+            };
+            out.push(ruststream_sdk::ExtractorLink {
+                source: "DahmerMovies".into(),
+                name,
+                url: full,
+                referer: "https://a.111477.xyz/".into(),
+                quality,
+                is_m3u8: false,
+                ..Default::default()
+            });
+        }
+        if !out.is_empty() {
+            break;
+        }
+    }
+    out
+}
