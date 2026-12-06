@@ -72,22 +72,53 @@ impl Provider for ToonTales {
         let title = og_meta(&html, "og:title").unwrap_or_else(|| "Untitled".into());
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        for (idx, ep_block) in extract_blocks(&html, "article", None)
+            .into_iter()
+            .chain(extract_blocks(&html, "li", Some("episode")))
+            .enumerate()
+        {
+            if let Some(href) = select_first(ep_block, "a", Some("href")) {
+                let full = fix_url(MAIN_URL, &href);
+                if full.is_empty() || full == url {
+                    continue;
+                }
+                let ep_title = select_first(ep_block, "h2, h3, a", None).unwrap_or_default();
+                let (s, e) = parse_season_episode(&format!("{ep_title} {full}"));
+                episodes.push(Episode {
+                    data: full,
+                    name: if ep_title.is_empty() {
+                        Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32)))
+                    } else {
+                        Some(ep_title)
+                    },
+                    season: Some(s.unwrap_or(1)),
+                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                });
+            }
+        }
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: "Cartoon".into(),
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 

@@ -116,27 +116,38 @@ impl Provider for Coflix {
         let plot = select_first(&html, "div.cf-synopsis-text p", None)
             .or_else(|| og_meta(&html, "og:description"));
 
-        let is_series = url.contains("/series/") || url.contains("/doramas/") || url.contains("/animes/");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = if url.contains("/animes/") {
+            "Anime"
+        } else if url.contains("/doramas/") {
+            "AsianDrama"
+        } else if url.contains("/series/") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let mut episodes = Vec::new();
         for (idx, href) in select_all(&html, "a[href]", Some("href")).into_iter().enumerate() {
             if href.contains("/episode") || href.contains("-episode-") {
                 let full = fix_url(MAIN_URL, &href);
+                let (s, e) = parse_season_episode(&full);
+                let s_num = s.unwrap_or(1);
+                let e_num = e.unwrap_or((idx + 1) as u32);
                 episodes.push(Episode {
                     data: full,
-                    name: Some(format!("Episode {}", idx + 1)),
-                    season: Some(1),
-                    episode: Some((idx + 1) as u32),
-                    ..Default::default()
+                    name: Some(format!("S{s_num:02}E{e_num:02}")),
+                    season: Some(s_num),
+                    episode: Some(e_num),
                 });
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
         }
 
@@ -144,11 +155,11 @@ impl Provider for Coflix {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

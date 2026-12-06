@@ -16,14 +16,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = if href.contains("/series/") || href.contains("/tvshows/") { "TvSeries" } else { "Movie" };
+            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: tv_type.into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -67,28 +70,90 @@ impl Provider for MultiMoviesProvider {
             .or_else(|| select_first(&html, ".poster img, .watch-hero img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        for season_block in extract_blocks(&html, "div", Some("se-c")) {
+            let s_num = select_first(season_block, "span.se-t", None)
+                .and_then(|t| t.trim().parse::<u32>().ok())
+                .or_else(|| parse_season_number(season_block))
+                .unwrap_or(1);
+            for (idx, ep_block) in extract_blocks(season_block, "li", None).into_iter().enumerate() {
+                if let Some(ep_href) = select_first(ep_block, "a", Some("href")) {
+                    let ep_name = select_first(ep_block, "a", None);
+                    let ep_num = select_first(ep_block, "div.numerando", None)
+                        .and_then(|n| n.split('-').nth(1).and_then(|s| s.trim().parse::<u32>().ok()))
+                        .or_else(|| ep_name.as_deref().and_then(parse_episode_number))
+                        .unwrap_or((idx + 1) as u32);
+                    episodes.push(Episode {
+                        data: fix_url(MAIN_URL, &ep_href),
+                        name: ep_name.or_else(|| Some(format!("S{s_num:02}E{ep_num:02}"))),
+                        season: Some(s_num),
+                        episode: Some(ep_num),
+                    });
+                }
+            }
+        }
+        if episodes.is_empty() && tv_type != "Movie" {
+            for (idx, href) in select_all(&html, "a[href*=\"/episodes/\"]", Some("href"))
+                .into_iter()
+                .enumerate()
+            {
+                let full = fix_url(MAIN_URL, &href);
+                let (s, e) = parse_season_episode(&full);
+                episodes.push(Episode {
+                    data: full,
+                    name: Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32))),
+                    season: Some(s.unwrap_or(1)),
+                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                });
+            }
+        }
+        if episodes.is_empty() && tv_type != "Movie" {
+            episodes = extract_wp_series_episodes(&html, MAIN_URL, &[]);
+        }
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let html = host::http_get(data)?;
         let mut links = Vec::new();
+        if data.trim_start().starts_with('[') {
+            for u in parse_link_data(data) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Embed".into(),
+                    url: u.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    is_m3u8: u.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            return Ok(resolve_links_list(links, MAIN_URL));
+        }
+
+        let html = host::http_get(data)?;
         for src in select_all(&html, "iframe", Some("src"))
             .into_iter()
             .chain(select_all(&html, "iframe", Some("data-src")))

@@ -21,13 +21,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "figure img, img", Some("src"))
                 .or_else(|| select_first(card, "figure img, img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -83,17 +87,22 @@ impl Provider for HDhub4u {
                             let doc = hit.get("document")?;
                             let title = doc.get("post_title").and_then(|v| v.as_str())?.to_string();
                             let link = doc.get("permalink").and_then(|v| v.as_str())?;
+                            let full_url = fix_url(MAIN_URL, link);
                             let poster = doc
                                 .get("post_thumbnail")
                                 .and_then(|v| v.as_str())
                                 .map(|p| fix_url(MAIN_URL, p));
+                            let tv_type = detect_tv_type(&title, &full_url, "", "Movie");
+                            let year = extract_year(&title);
+                            let quality = extract_quality(&title);
                             Some(SearchResponse {
                                 name: title,
-                                url: fix_url(MAIN_URL, link),
+                                url: full_url,
                                 api_name: NAME.into(),
-                                tv_type: "Movie".into(),
+                                tv_type,
                                 poster_url: poster,
-                                ..Default::default()
+                                quality,
+                                year,
                             })
                         })
                         .collect();
@@ -116,46 +125,50 @@ impl Provider for HDhub4u {
             .or_else(|| select_first(&html, "img.aligncenter, p img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        let mut links: Vec<String> = Vec::new();
-        for href in select_all(
-            &html,
-            "a[href*=hblinks], a[href*=hubcloud], a[href*=hdstream4u], a[href*=hubstream]",
-            Some("href"),
-        ) {
-            let full = fix_url(MAIN_URL, &href);
-            if !links.contains(&full) {
-                links.push(full);
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &["hdstream4u", "hubstream"])
+        } else {
+            Vec::new()
+        };
+
+        if episodes.is_empty() {
+            let mut links: Vec<String> = Vec::new();
+            for href in select_all(
+                &html,
+                "a[href*=hblinks], a[href*=hubcloud], a[href*=hdstream4u], a[href*=hubstream]",
+                Some("href"),
+            ) {
+                let full = fix_url(MAIN_URL, &href);
+                if !links.contains(&full) {
+                    links.push(full);
+                }
             }
-        }
-        let data_json = serde_json::to_string(&links).unwrap_or_else(|_| "[]".into());
-
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+            let data_json = serde_json::to_string(&links).unwrap_or_else(|_| "[]".into());
+            episodes.push(Episode {
                 data: data_json,
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let urls: Vec<String> = if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(data) {
-            arr.into_iter()
-                .filter_map(|v| v.as_str().map(str::to_string))
-                .collect()
-        } else {
-            vec![data.to_string()]
-        };
+        let urls = parse_link_data(data);
 
         let mut links = Vec::new();
         for u in urls {

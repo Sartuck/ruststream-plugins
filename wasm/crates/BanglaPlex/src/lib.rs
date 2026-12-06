@@ -21,15 +21,18 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .as_deref()
                 .and_then(|s| between(s, "url('", "')"))
                 .map(|p| fix_url(MAIN_URL, p));
-            let quality = select_first(card, "span.label.label-primary", None);
+            let quality = select_first(card, "span.label.label-primary", None)
+                .or_else(|| extract_quality(&title));
+            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 quality,
-                ..Default::default()
+                year,
             })
         })
         .collect()
@@ -91,28 +94,79 @@ impl Provider for BanglaPlex {
             .or_else(|| og_meta(&html, "og:image"))
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        if tv_type != "Movie" {
+            for (idx, ep_block) in extract_blocks(&html, "a", Some("btn-"))
+                .into_iter()
+                .chain(extract_blocks(&html, "a", Some("ep")))
+                .enumerate()
+            {
+                if let Some(href) = select_first(ep_block, "a", Some("href")) {
+                    let full = fix_url(MAIN_URL, &href);
+                    if full.is_empty() || full.starts_with('#') || full == url {
+                        continue;
+                    }
+                    let label = select_first(ep_block, "a", None).unwrap_or_default();
+                    let (s, e) = parse_season_episode(&label);
+                    if e.is_some() || label.to_ascii_lowercase().contains("episode") {
+                        episodes.push(Episode {
+                            data: full,
+                            name: if label.is_empty() { None } else { Some(label) },
+                            season: Some(s.unwrap_or(1)),
+                            episode: Some(e.unwrap_or((idx + 1) as u32)),
+                        });
+                    }
+                }
+            }
+            if episodes.is_empty() {
+                episodes = extract_wp_series_episodes(&html, MAIN_URL, &[]);
+            } else {
+                sort_and_dedup_episodes(&mut episodes);
+            }
+        }
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let html = host::http_get(data)?;
         let mut links = Vec::new();
+        if data.trim_start().starts_with('[') {
+            for u in parse_link_data(data) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Download".into(),
+                    url: u.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 720,
+                    is_m3u8: u.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            return Ok(resolve_links_list(links, MAIN_URL));
+        }
+
+        let html = host::http_get(data)?;
         for src in select_all(&html, "div.video-embed-container > iframe", Some("src")) {
             let full = fix_url(MAIN_URL, &src);
             if !full.is_empty() {

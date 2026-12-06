@@ -140,16 +140,18 @@ impl Provider for Toonstream {
             let Some(href) = select_first(ep_block, "a.lnk-blk", Some("href")) else {
                 continue;
             };
+            let full = fix_url(MAIN_URL, &href);
             let ep_name = select_first(ep_block, "h2.entry-title", None)
                 .unwrap_or_else(|| format!("Episode {}", idx + 1));
+            let (s, e) = parse_season_episode(&format!("{ep_name} {full}"));
             episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
+                data: full,
                 name: Some(ep_name),
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
-                ..Default::default()
+                season: Some(s.unwrap_or(1)),
+                episode: Some(e.unwrap_or((idx + 1) as u32)),
             });
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         let tv_type = if episodes.is_empty() {
             episodes.push(Episode {

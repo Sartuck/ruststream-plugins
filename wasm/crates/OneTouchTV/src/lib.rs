@@ -66,29 +66,36 @@ impl Provider for OneTouchTV {
         let title = data.get("title").or_else(|| data.get("name")).and_then(|v| v.as_str()).unwrap_or("Drama").to_string();
         let poster = data.get("image").and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
         let plot = data.get("description").and_then(|v| v.as_str()).map(str::to_string);
+        let year = data.get("year").and_then(|v| v.as_i64()).map(|y| y as i32)
+            .or_else(|| extract_year(&title));
+        let default_season = parse_season_number(&title).unwrap_or(1);
         let mut episodes = Vec::new();
         if let Some(eps) = data.get("episodes").and_then(|v| v.as_array()) {
             for (idx, ep) in eps.iter().enumerate() {
+                let s_num = ep.get("season").and_then(|v| v.as_u64()).unwrap_or(default_season as u64) as u32;
                 let ep_num = ep.get("episode").and_then(|v| v.as_u64()).unwrap_or((idx + 1) as u64) as u32;
                 let ep_id = ep.get("id").map(|v| v.to_string().trim_matches('"').to_string()).unwrap_or_default();
+                let ep_name = ep.get("title").or_else(|| ep.get("name")).and_then(|v| v.as_str()).map(str::to_string);
                 episodes.push(Episode {
                     data: format!("{url}/episodes/{ep_id}"),
-                    name: Some(format!("Episode {ep_num}")),
-                    season: Some(1),
+                    name: ep_name.or_else(|| Some(format!("Episode {ep_num}"))),
+                    season: Some(s_num),
                     episode: Some(ep_num),
-                    ..Default::default()
                 });
             }
         }
+        let is_movie = data.get("type").and_then(|v| v.as_str()).map(|t| t.eq_ignore_ascii_case("movie")).unwrap_or(false)
+            || episodes.len() <= 1 && url.contains("/movie");
+        sort_and_dedup_episodes(&mut episodes);
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "AsianDrama".into(),
+            tv_type: if is_movie { "Movie".into() } else { "AsianDrama".into() },
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

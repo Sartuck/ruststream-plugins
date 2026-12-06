@@ -17,14 +17,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = if href.contains("/series/") { "TvSeries" } else { "Movie" };
+            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: tv_type.into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -68,28 +71,78 @@ impl Provider for MovieNestBD {
             .unwrap_or_else(|| "Untitled".into());
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = if tv_type != "Movie" {
+            let mut eps = Vec::new();
+            for (idx, href) in select_all(&html, "a[href*=\"episode\"], a[href*=\"/watch/\"]", Some("href"))
+                .into_iter()
+                .enumerate()
+            {
+                let full = fix_url(MAIN_URL, &href);
+                if full.is_empty() || full == url {
+                    continue;
+                }
+                let (s, e) = parse_season_episode(&full);
+                if e.is_some() {
+                    eps.push(Episode {
+                        data: full,
+                        name: Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32))),
+                        season: Some(s.unwrap_or(1)),
+                        episode: Some(e.unwrap_or((idx + 1) as u32)),
+                    });
+                }
+            }
+            if eps.is_empty() {
+                extract_wp_series_episodes(&html, MAIN_URL, &[])
+            } else {
+                sort_and_dedup_episodes(&mut eps);
+                eps
+            }
+        } else {
+            Vec::new()
+        };
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let html = host::http_get(data)?;
         let mut links = Vec::new();
+        if data.trim_start().starts_with('[') {
+            for u in parse_link_data(data) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Embed".into(),
+                    url: u.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 720,
+                    is_m3u8: u.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            return Ok(resolve_links_list(links, MAIN_URL));
+        }
+
+        let html = host::http_get(data)?;
         for src in select_all(&html, "iframe", Some("src"))
             .into_iter()
             .chain(select_all(&html, "iframe", Some("data-src")))

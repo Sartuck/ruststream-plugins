@@ -130,30 +130,54 @@ impl Provider for Tamilblasters {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description")
             .or_else(|| select_first(&html, "div.entry-content p, article p", None));
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        let episodes = vec![Episode {
-            data: url.into(),
-            name: Some(title.clone()),
-            season: Some(1),
-            episode: Some(1),
-            ..Default::default()
-        }];
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &[])
+        } else {
+            Vec::new()
+        };
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+            });
+        }
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Movie".into(),
+            tv_type,
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let html = host::http_get(data)?;
         let mut links = Vec::new();
+        if data.trim_start().starts_with('[') {
+            for full in parse_link_data(data) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Direct".into(),
+                    url: full.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    is_m3u8: full.to_ascii_lowercase().contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            return Ok(resolve_links_list(links, MAIN_URL));
+        }
+
+        let html = host::http_get(data)?;
         let mut seen = Vec::new();
 
         for iframe in select_all(&html, "iframe", Some("src"))

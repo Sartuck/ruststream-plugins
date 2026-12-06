@@ -83,23 +83,48 @@ impl Provider for Cinemacity {
             .unwrap_or_else(|| "Untitled".into());
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
-        let is_series = url.to_ascii_lowercase().contains("/tv-series/");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let is_series = url.to_ascii_lowercase().contains("/tv-series/")
+            || detect_tv_type(&title, url, &html, "Movie") == "TvSeries";
+
+        let mut episodes = Vec::new();
+        if is_series {
+            for (idx, href) in select_all(&html, "a[href*=\"episode\"], div.series-episodes a", Some("href"))
+                .into_iter()
+                .enumerate()
+            {
+                let full = fix_url(MAIN_URL, &href);
+                if full.is_empty() || full == url {
+                    continue;
+                }
+                let (s, e) = parse_season_episode(&full);
+                episodes.push(Episode {
+                    data: full,
+                    name: Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32))),
+                    season: Some(s.unwrap_or(1)),
+                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                });
+            }
+            sort_and_dedup_episodes(&mut episodes);
+        }
+        if episodes.is_empty() {
+            episodes.push(Episode {
+                data: url.into(),
+                name: Some(title.clone()),
+                season: Some(1),
+                episode: Some(1),
+            });
+        }
 
         Ok(LoadResponse {
-            name: title.clone(),
+            name: title,
             url: url.into(),
             api_name: NAME.into(),
             tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
             plot,
             poster_url: poster,
-            episodes: vec![Episode {
-                data: url.into(),
-                name: Some(title),
-                season: Some(1),
-                episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            year,
+            episodes,
         })
     }
 

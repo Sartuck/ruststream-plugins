@@ -86,22 +86,54 @@ impl Provider for Microtv {
         let poster = select_first(&html, "img.featured-poster", Some("src"))
             .or_else(|| og_meta(&html, "og:image"))
             .map(|p| fix_url(MAIN_URL, &p));
+        let year = extract_year(&title);
+        let tv_type = detect_tv_type(&title, url, &html, "TvSeries");
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot: None,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        for (idx, ep_block) in extract_blocks(&html, "a", Some("episode"))
+            .into_iter()
+            .chain(extract_blocks(&html, "a", Some("ep-")))
+            .enumerate()
+        {
+            if let Some(href) = select_first(ep_block, "a", Some("href")) {
+                let full = fix_url(MAIN_URL, &href);
+                if full.is_empty() || full == url {
+                    continue;
+                }
+                let label = select_first(ep_block, "a", None).unwrap_or_default();
+                let (s, e) = parse_season_episode(&format!("{label} {full}"));
+                episodes.push(Episode {
+                    data: full,
+                    name: if label.is_empty() {
+                        Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32)))
+                    } else {
+                        Some(label)
+                    },
+                    season: Some(s.unwrap_or(1)),
+                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                });
+            }
+        }
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot: None,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 

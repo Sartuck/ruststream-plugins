@@ -23,13 +23,18 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let full_url = fix_url(MAIN_URL, &href);
+            let tv_type = detect_tv_type(&title, &full_url, card, "Movie");
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
-                url: fix_url(MAIN_URL, &href),
+                url: full_url,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -93,40 +98,43 @@ impl Provider for VegaMovies {
         let poster = og_meta(&html, "og:image")
             .or_else(|| select_first(&html, "p > img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
+        let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        let mut episodes = Vec::new();
-        let mut seen = Vec::new();
-        for href in select_all(&html, "p > a[href]", Some("href")) {
-            let full = fix_url(MAIN_URL, &href);
-            if full.is_empty() || seen.contains(&full) {
-                continue;
-            }
-            let lower = full.to_ascii_lowercase();
-            if lower.contains("vcloud")
-                || lower.contains("gdirect")
-                || lower.contains("hubcloud")
-                || lower.contains("fastdl")
-                || is_direct_media(&lower)
-            {
-                seen.push(full.clone());
-                let idx = episodes.len() + 1;
-                episodes.push(Episode {
-                    data: full,
-                    name: Some(format!("Link {idx}")),
-                    season: Some(1),
-                    episode: Some(idx as u32),
-                    ..Default::default()
-                });
-            }
-        }
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &["vcloud", "gdirect", "fastdl"])
+        } else {
+            Vec::new()
+        };
 
         if episodes.is_empty() {
+            let mut links = Vec::new();
+            for href in select_all(&html, "p > a[href]", Some("href")) {
+                let full = fix_url(MAIN_URL, &href);
+                if full.is_empty() || links.contains(&full) {
+                    continue;
+                }
+                let lower = full.to_ascii_lowercase();
+                if lower.contains("vcloud")
+                    || lower.contains("gdirect")
+                    || lower.contains("hubcloud")
+                    || lower.contains("fastdl")
+                    || is_direct_media(&lower)
+                {
+                    links.push(full);
+                }
+            }
+            let data = if links.is_empty() {
+                url.to_string()
+            } else {
+                serde_json::to_string(&links).unwrap_or_else(|_| url.to_string())
+            };
             episodes.push(Episode {
-                data: url.into(),
+                data,
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
         }
 
@@ -134,55 +142,58 @@ impl Provider for VegaMovies {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Movie".into(),
+            tv_type,
+            plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        if is_direct_media(data) {
-            return Ok(vec![ExtractorLink {
-                source: NAME.into(),
-                name: NAME.into(),
-                url: data.into(),
-                referer: format!("{MAIN_URL}/"),
-                quality: 1080,
-                is_m3u8: data.to_ascii_lowercase().contains(".m3u8"),
-                ..Default::default()
-            }]);
-        }
-
-        let html = host::http_get(data)?;
         let mut links = Vec::new();
-        if let Some(m) = og_meta(&html, "og:video:url")
-            .or_else(|| select_first(&html, "video source", Some("src")))
-            .or_else(|| between(&html, "file:\"", "\"").map(str::to_string))
-        {
-            let fixed = fix_url(data, &m);
-            links.push(ExtractorLink {
-                source: NAME.into(),
-                name: NAME.into(),
-                url: fixed.clone(),
-                referer: data.into(),
-                quality: 1080,
-                is_m3u8: fixed.to_ascii_lowercase().contains(".m3u8"),
-                ..Default::default()
-            });
-        }
-        for href in select_all(&html, "a[href]", Some("href")) {
-            let full = fix_url(data, &href);
-            if is_direct_media(&full) || full.contains("workers.dev") || full.contains("pixeldrain") {
+        for item in parse_link_data(data) {
+            if is_direct_media(&item) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
-                    name: "Direct".into(),
-                    url: full.clone(),
-                    referer: data.into(),
+                    name: NAME.into(),
+                    url: item.clone(),
+                    referer: format!("{MAIN_URL}/"),
                     quality: 1080,
-                    is_m3u8: full.to_ascii_lowercase().contains(".m3u8"),
+                    is_m3u8: item.to_ascii_lowercase().contains(".m3u8"),
                     ..Default::default()
                 });
+                continue;
+            }
+            let Ok(html) = host::http_get(&item) else { continue; };
+            if let Some(m) = og_meta(&html, "og:video:url")
+                .or_else(|| select_first(&html, "video source", Some("src")))
+                .or_else(|| between(&html, "file:\"", "\"").map(str::to_string))
+            {
+                let fixed = fix_url(&item, &m);
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: fixed.clone(),
+                    referer: item.clone(),
+                    quality: 1080,
+                    is_m3u8: fixed.to_ascii_lowercase().contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            for href in select_all(&html, "a[href]", Some("href")) {
+                let full = fix_url(&item, &href);
+                if is_direct_media(&full) || full.contains("workers.dev") || full.contains("pixeldrain") {
+                    links.push(ExtractorLink {
+                        source: NAME.into(),
+                        name: "Direct".into(),
+                        url: full.clone(),
+                        referer: item.clone(),
+                        quality: 1080,
+                        is_m3u8: full.to_ascii_lowercase().contains(".m3u8"),
+                        ..Default::default()
+                    });
+                }
             }
         }
         Ok(resolve_links_list(links, MAIN_URL))

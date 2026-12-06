@@ -20,15 +20,18 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let quality = select_first(card, "span.movie-card-format", None);
+            let quality = select_first(card, "span.movie-card-format", None)
+                .or_else(|| extract_quality(&title));
+            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 quality,
-                ..Default::default()
+                year,
             })
         })
         .collect()
@@ -88,46 +91,50 @@ impl Provider for FourKHDHub {
             .or_else(|| select_first(&html, "img.poster, div.poster img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        let mut links: Vec<String> = Vec::new();
-        for href in select_all(
-            &html,
-            "a[href*=hubcloud], a[href*=hblinks], a[href*=hubdrive], a[href*=\"id=\"]",
-            Some("href"),
-        ) {
-            let full = fix_url(MAIN_URL, &href);
-            if !links.contains(&full) {
-                links.push(full);
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &["hubdrive", "id="])
+        } else {
+            Vec::new()
+        };
+
+        if episodes.is_empty() {
+            let mut links: Vec<String> = Vec::new();
+            for href in select_all(
+                &html,
+                "a[href*=hubcloud], a[href*=hblinks], a[href*=hubdrive], a[href*=\"id=\"]",
+                Some("href"),
+            ) {
+                let full = fix_url(MAIN_URL, &href);
+                if !links.contains(&full) {
+                    links.push(full);
+                }
             }
-        }
-        let data_json = serde_json::to_string(&links).unwrap_or_else(|_| "[]".into());
-
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+            let data_json = serde_json::to_string(&links).unwrap_or_else(|_| "[]".into());
+            episodes.push(Episode {
                 data: data_json,
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
-        let urls: Vec<String> = if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(data) {
-            arr.into_iter()
-                .filter_map(|v| v.as_str().map(str::to_string))
-                .collect()
-        } else {
-            vec![data.to_string()]
-        };
+        let urls = parse_link_data(data);
 
         let mut links = Vec::new();
         for raw in urls.into_iter().take(8) {

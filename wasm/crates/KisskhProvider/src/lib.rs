@@ -97,6 +97,9 @@ impl Provider for KisskhProvider {
             .and_then(|v| v.as_str())
             .map(|p| fix_url(MAIN_URL, p));
 
+        let year = extract_year(&title);
+        let season_num = parse_season_number(&title).unwrap_or(1);
+
         let mut episodes = Vec::new();
         if let Some(arr) = val.get("episodes").and_then(|v| v.as_array()) {
             for (idx, ep) in arr.iter().rev().enumerate() {
@@ -108,12 +111,12 @@ impl Provider for KisskhProvider {
                 episodes.push(Episode {
                     data: format!("{MAIN_URL}/api/DramaList/Episode/{ep_id}.png?err=false&ts=&time=&kkey="),
                     name: Some(format!("Episode {num}")),
-                    season: Some(1),
+                    season: Some(season_num),
                     episode: Some(num),
-                    ..Default::default()
                 });
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         Ok(LoadResponse {
             name: title,
@@ -122,8 +125,8 @@ impl Provider for KisskhProvider {
             tv_type: "AsianDrama".into(),
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

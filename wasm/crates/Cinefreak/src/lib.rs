@@ -31,18 +31,19 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
         let poster = select_first(a, "img", Some("data-lazy-src"))
             .or_else(|| select_first(a, "img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p).replace("/w185/", "/w500/"));
-        let quality = select_first(a, "div.quality-badges span", None);
-        let is_series = href.contains("-series-")
-            || title.to_ascii_lowercase().contains("season")
-            || title.to_ascii_lowercase().contains("series");
+        let quality = select_first(a, "div.quality-badges span", None)
+            .or_else(|| extract_quality(&title));
+        let full_url = fix_url(MAIN_URL, &href);
+        let tv_type = detect_tv_type(&title, &full_url, a, "Movie");
+        let year = extract_year(&title);
         out.push(SearchResponse {
             name: title,
-            url: fix_url(MAIN_URL, &href),
+            url: full_url,
             api_name: NAME.into(),
-            tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+            tv_type,
             poster_url: poster,
             quality,
-            ..Default::default()
+            year,
         });
     }
     out
@@ -141,46 +142,70 @@ impl Provider for Cinefreak {
             .or_else(|| select_first(&html, "img", Some("data-lazy-src")))
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, &html, "Movie");
 
-        let mut links = Vec::new();
-        for href in select_all(&html, "a[href]", Some("href")) {
-            let l = href.to_ascii_lowercase();
-            if l.contains("cinecloud")
-                || l.contains("hubcloud")
-                || l.contains("hubdrive")
-                || l.contains("hubcdn")
-                || l.contains("pixeldrain")
-                || l.contains("neodrive")
-            {
-                links.push(serde_json::json!({ "href": href }));
-            }
-        }
-        let ep_data = if links.is_empty() {
-            url.to_string()
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &["cinecloud", "hubcdn", "neodrive"])
         } else {
-            serde_json::json!({ "links": links }).to_string()
+            Vec::new()
         };
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        if episodes.is_empty() {
+            let mut links = Vec::new();
+            for href in select_all(&html, "a[href]", Some("href")) {
+                let l = href.to_ascii_lowercase();
+                if l.contains("cinecloud")
+                    || l.contains("hubcloud")
+                    || l.contains("hubdrive")
+                    || l.contains("hubcdn")
+                    || l.contains("pixeldrain")
+                    || l.contains("neodrive")
+                {
+                    links.push(serde_json::json!({ "href": href }));
+                }
+            }
+            let ep_data = if links.is_empty() {
+                url.to_string()
+            } else {
+                serde_json::json!({ "links": links }).to_string()
+            };
+            episodes.push(Episode {
                 data: ep_data,
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
         let mut links = Vec::new();
+        if data.trim_start().starts_with('[') {
+            for full in parse_link_data(data) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: "Embed".into(),
+                    url: full.clone(),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    is_m3u8: full.contains(".m3u8"),
+                    ..Default::default()
+                });
+            }
+            return Ok(resolve_links_list(links, MAIN_URL));
+        }
         if let Ok(val) = serde_json::from_str::<Value>(data) {
             if let Some(arr) = val.get("links").and_then(|v| v.as_array()) {
                 for item in arr {

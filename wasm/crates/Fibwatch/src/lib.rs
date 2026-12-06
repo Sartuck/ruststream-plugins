@@ -107,12 +107,14 @@ impl Provider for Fibwatch {
             if ep_url.is_empty() {
                 continue;
             }
+            let (s, e) = parse_season_episode(&ep_url);
+            let s_num = s.unwrap_or(1);
+            let e_num = e.unwrap_or((idx + 1) as u32);
             episodes.push(Episode {
                 data: ep_url,
-                name: Some(format!("Episode {}", idx + 1)),
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
-                ..Default::default()
+                name: Some(format!("S{s_num:02}E{e_num:02}")),
+                season: Some(s_num),
+                episode: Some(e_num),
             });
         }
 
@@ -127,18 +129,21 @@ impl Provider for Fibwatch {
                     {
                         let ep_url = fix_url(MAIN_URL, &href);
                         if !ep_url.is_empty() {
+                            let (s, e) = parse_season_episode(&ep_url);
+                            let s_num = s.unwrap_or(1);
+                            let e_num = e.unwrap_or((idx + 1) as u32);
                             episodes.push(Episode {
                                 data: ep_url,
-                                name: Some(format!("Episode {}", idx + 1)),
-                                season: Some(1),
-                                episode: Some((idx + 1) as u32),
-                                ..Default::default()
+                                name: Some(format!("S{s_num:02}E{e_num:02}")),
+                                season: Some(s_num),
+                                episode: Some(e_num),
                             });
                         }
                     }
                 }
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         let tv_type = if episodes.is_empty() {
             episodes.push(Episode {

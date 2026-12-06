@@ -87,21 +87,47 @@ impl Provider for Hdmovie2 {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.wp-content p", None)
             .or_else(|| og_meta(&html, "og:description"));
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
 
         let mut episodes = Vec::new();
-        for (idx, ep_html) in extract_blocks(&html, "li", None).into_iter().enumerate() {
-            let Some(href) = select_first(ep_html, "div.episodiotitle a", Some("href")) else {
-                continue;
-            };
-            let ep_name = select_first(ep_html, "div.episodiotitle a", None);
-            episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
-                name: ep_name,
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
-                ..Default::default()
-            });
+        for season_block in extract_blocks(&html, "div", Some("se-c")) {
+            let s_num = select_first(season_block, "span.se-t", None)
+                .and_then(|t| t.trim().parse::<u32>().ok())
+                .or_else(|| parse_season_number(season_block))
+                .unwrap_or(1);
+            for (idx, ep_html) in extract_blocks(season_block, "li", None).into_iter().enumerate() {
+                let Some(href) = select_first(ep_html, "div.episodiotitle a", Some("href")) else {
+                    continue;
+                };
+                let ep_name = select_first(ep_html, "div.episodiotitle a", None);
+                let e_num = select_first(ep_html, "div.numerando", None)
+                    .and_then(|n| n.split('-').nth(1).and_then(|s| s.trim().parse::<u32>().ok()))
+                    .or_else(|| ep_name.as_deref().and_then(parse_episode_number))
+                    .unwrap_or((idx + 1) as u32);
+                episodes.push(Episode {
+                    data: fix_url(MAIN_URL, &href),
+                    name: ep_name,
+                    season: Some(s_num),
+                    episode: Some(e_num),
+                });
+            }
         }
+        if episodes.is_empty() {
+            for (idx, ep_html) in extract_blocks(&html, "li", None).into_iter().enumerate() {
+                let Some(href) = select_first(ep_html, "div.episodiotitle a", Some("href")) else {
+                    continue;
+                };
+                let ep_name = select_first(ep_html, "div.episodiotitle a", None);
+                let (s, e) = parse_season_episode(&format!("{} {}", ep_name.as_deref().unwrap_or(""), href));
+                episodes.push(Episode {
+                    data: fix_url(MAIN_URL, &href),
+                    name: ep_name,
+                    season: Some(s.unwrap_or(1)),
+                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                });
+            }
+        }
+        sort_and_dedup_episodes(&mut episodes);
 
         let tv_type = if episodes.is_empty() {
             episodes.push(Episode {
@@ -109,7 +135,6 @@ impl Provider for Hdmovie2 {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
             "Movie"
         } else {
@@ -123,8 +148,8 @@ impl Provider for Hdmovie2 {
             tv_type: tv_type.into(),
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

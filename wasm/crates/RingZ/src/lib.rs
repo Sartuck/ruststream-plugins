@@ -88,21 +88,68 @@ impl Provider for RingZ {
         let title = val.get("title").or_else(|| val.get("name")).and_then(|v| v.as_str()).unwrap_or("Title").to_string();
         let poster = val.get("poster").or_else(|| val.get("image")).and_then(|v| v.as_str()).map(str::to_string);
         let plot = val.get("description").or_else(|| val.get("plot")).and_then(|v| v.as_str()).map(str::to_string);
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let year = val.get("year").and_then(|v| v.as_i64()).map(|y| y as i32)
+            .or_else(|| extract_year(&title));
+
+        let mut episodes = Vec::new();
+        if let Some(seasons) = val.get("seasons").and_then(|v| v.as_array()) {
+            for (s_idx, s) in seasons.iter().enumerate() {
+                let s_num = s.get("season").or_else(|| s.get("number")).and_then(|v| v.as_u64()).unwrap_or((s_idx + 1) as u64) as u32;
+                if let Some(eps) = s.get("episodes").and_then(|v| v.as_array()) {
+                    for (e_idx, ep) in eps.iter().enumerate() {
+                        let e_num = ep.get("episode").or_else(|| ep.get("number")).and_then(|v| v.as_u64()).unwrap_or((e_idx + 1) as u64) as u32;
+                        let ep_name = ep.get("title").or_else(|| ep.get("name")).and_then(|v| v.as_str()).map(str::to_string);
+                        episodes.push(Episode {
+                            data: ep.to_string(),
+                            name: ep_name.or_else(|| Some(format!("S{s_num:02}E{e_num:02}"))),
+                            season: Some(s_num),
+                            episode: Some(e_num),
+                        });
+                    }
+                }
+            }
+        } else if let Some(eps) = val.get("episodes").and_then(|v| v.as_array()) {
+            for (e_idx, ep) in eps.iter().enumerate() {
+                let s_num = ep.get("season").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+                let e_num = ep.get("episode").or_else(|| ep.get("number")).and_then(|v| v.as_u64()).unwrap_or((e_idx + 1) as u64) as u32;
+                let ep_name = ep.get("title").or_else(|| ep.get("name")).and_then(|v| v.as_str()).map(str::to_string);
+                episodes.push(Episode {
+                    data: ep.to_string(),
+                    name: ep_name.or_else(|| Some(format!("S{s_num:02}E{e_num:02}"))),
+                    season: Some(s_num),
+                    episode: Some(e_num),
+                });
+            }
+        }
+
+        let is_series = !episodes.is_empty()
+            || val.get("type").and_then(|v| v.as_str()).map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv")).unwrap_or(false);
+        let tv_type = if is_series {
+            detect_tv_type(&title, "", "", "TvSeries")
+        } else {
+            detect_tv_type(&title, "", "", "Movie")
+        };
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 

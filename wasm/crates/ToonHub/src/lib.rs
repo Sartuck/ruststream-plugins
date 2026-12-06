@@ -161,9 +161,16 @@ impl Provider for ToonHub {
         let plot = og_meta(&html, "og:description");
 
         let mut episodes = Vec::new();
+        let mut current_season = parse_season_number(&raw_title).unwrap_or(1);
         let paragraphs = extract_blocks(&html, "p", None);
         for (i, p) in paragraphs.iter().enumerate() {
+            if let Some(s) = parse_season_number(p) {
+                if extract_episode_num(p).is_none() {
+                    current_season = s;
+                }
+            }
             if let Some(ep_num) = extract_episode_num(p) {
+                let s_num = parse_season_number(p).unwrap_or(current_season);
                 let mut links = select_all(p, "a[href]", Some("href"));
                 if links.is_empty() {
                     if let Some(next_p) = paragraphs.get(i + 1) {
@@ -174,13 +181,17 @@ impl Provider for ToonHub {
                     let data = serde_json::to_string(&links).unwrap_or_default();
                     episodes.push(Episode {
                         data,
-                        name: Some(format!("Episode {ep_num}")),
-                        season: Some(1),
+                        name: Some(format!("S{s_num:02}E{ep_num:02}")),
+                        season: Some(s_num),
                         episode: Some(ep_num),
-                        ..Default::default()
                     });
                 }
             }
+        }
+        if episodes.is_empty() {
+            episodes = extract_wp_series_episodes(&html, MAIN_URL, &[]);
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
 
         let tv_type = if episodes.is_empty() {

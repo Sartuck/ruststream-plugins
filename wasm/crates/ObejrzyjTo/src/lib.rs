@@ -19,13 +19,16 @@ fn parse_titles(json_str: &str) -> Vec<SearchResponse> {
         let id = item.get("id").map(|v| v.to_string().trim_matches('"').to_string())?;
         let poster = item.get("poster").and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
         let is_series = item.get("is_series").and_then(|v| v.as_bool()).unwrap_or(false);
+        let year = item.get("year").and_then(|v| v.as_i64()).map(|y| y as i32)
+            .or_else(|| extract_year(&title));
         Some(SearchResponse {
             name: title,
             url: format!("{MAIN_URL}/titles/{id}"),
             api_name: NAME.into(),
             tv_type: if is_series { "TvSeries" } else { "Movie" }.into(),
             poster_url: poster,
-            ..Default::default()
+            quality: None,
+            year,
         })
     }).collect()
 }
@@ -70,22 +73,68 @@ impl Provider for ObejrzyjTo {
         let title = t.get("name").and_then(|v| v.as_str()).unwrap_or("Title").to_string();
         let poster = t.get("poster").and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
         let plot = t.get("description").and_then(|v| v.as_str()).map(str::to_string);
+        let year = t.get("year").and_then(|v| v.as_i64()).map(|y| y as i32)
+            .or_else(|| extract_year(&title));
+        let is_series = t.get("is_series").and_then(|v| v.as_bool()).unwrap_or(false);
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        if is_series {
+            if let Some(seasons) = t.get("seasons").and_then(|v| v.as_array()) {
+                for s in seasons {
+                    let s_num = s.get("number").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+                    let s_url = format!("{MAIN_URL}/api/v1/titles/{id}/seasons/{s_num}");
+                    if let Ok(s_body) = host::http_get(&s_url) {
+                        if let Ok(s_val) = serde_json::from_str::<Value>(&s_body) {
+                            let eps_arr = s_val
+                                .get("episodes")
+                                .or_else(|| s_val.get("pagination").and_then(|p| p.get("data")))
+                                .and_then(|v| v.as_array());
+                            if let Some(eps) = eps_arr {
+                                for (idx, ep) in eps.iter().enumerate() {
+                                    let ep_num = ep
+                                        .get("episode_number")
+                                        .or_else(|| ep.get("number"))
+                                        .and_then(|v| v.as_u64())
+                                        .unwrap_or((idx + 1) as u64) as u32;
+                                    let ep_name = ep
+                                        .get("name")
+                                        .and_then(|v| v.as_str())
+                                        .map(str::to_string)
+                                        .or_else(|| Some(format!("S{s_num:02}E{ep_num:02}")));
+                                    episodes.push(Episode {
+                                        data: format!("{MAIN_URL}/api/v1/titles/{id}/seasons/{s_num}/episodes/{ep_num}?load=videos"),
+                                        name: ep_name,
+                                        season: Some(s_num),
+                                        episode: Some(ep_num),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: api_url,
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 
@@ -93,7 +142,13 @@ impl Provider for ObejrzyjTo {
         let body = host::http_get(data)?;
         let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
         let mut links = Vec::new();
-        if let Some(videos) = val.get("title").and_then(|t| t.get("videos")).and_then(|v| v.as_array()) {
+        let videos = val
+            .get("episode")
+            .and_then(|e| e.get("videos"))
+            .or_else(|| val.get("title").and_then(|t| t.get("videos")))
+            .or_else(|| val.get("videos"))
+            .and_then(|v| v.as_array());
+        if let Some(videos) = videos {
             for v in videos {
                 if let Some(src) = v.get("src").and_then(|s| s.as_str()) {
                     links.push(ExtractorLink {

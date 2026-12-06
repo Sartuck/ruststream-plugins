@@ -113,6 +113,7 @@ impl Provider for Goojara {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.fset p", None)
             .or_else(|| og_meta(&html, "og:description"));
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
 
         let mut episodes = Vec::new();
         for (idx, href) in select_all(&html, "div.seho a, #ep a", Some("href"))
@@ -121,15 +122,18 @@ impl Provider for Goojara {
         {
             let ep_url = fix_url(MAIN_URL, &href);
             if !ep_url.is_empty() {
+                let (s, e) = parse_season_episode(&ep_url);
+                let s_num = s.unwrap_or(1);
+                let e_num = e.unwrap_or((idx + 1) as u32);
                 episodes.push(Episode {
                     data: ep_url,
-                    name: Some(format!("Episode {}", idx + 1)),
-                    season: Some(1),
-                    episode: Some((idx + 1) as u32),
-                    ..Default::default()
+                    name: Some(format!("S{s_num:02}E{e_num:02}")),
+                    season: Some(s_num),
+                    episode: Some(e_num),
                 });
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         let tv_type = if episodes.is_empty() {
             episodes.push(Episode {
@@ -137,7 +141,6 @@ impl Provider for Goojara {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
             "Movie"
         } else {
@@ -151,8 +154,8 @@ impl Provider for Goojara {
             tv_type: tv_type.into(),
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

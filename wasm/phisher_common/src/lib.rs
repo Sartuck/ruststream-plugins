@@ -590,3 +590,505 @@ pub fn dahmer_movies_links(
     }
     out
 }
+
+/// Extract a 4-digit release year (1920..=2030) from text, preferring bracketed years like `(2024)`.
+pub fn extract_year(text: &str) -> Option<i32> {
+    let bytes = text.as_bytes();
+    let mut fallback: Option<i32> = None;
+    let mut i = 0;
+    while i + 4 <= bytes.len() {
+        if bytes[i..i + 4].iter().all(|b| b.is_ascii_digit()) {
+            let prev_ok = i == 0 || !bytes[i - 1].is_ascii_digit();
+            let next_ok = i + 4 == bytes.len() || !bytes[i + 4].is_ascii_digit();
+            if prev_ok && next_ok {
+                if let Ok(y) = text[i..i + 4].parse::<i32>() {
+                    if (1920..=2030).contains(&y) {
+                        let bracketed = i > 0
+                            && i + 4 < bytes.len()
+                            && ((bytes[i - 1] == b'(' && bytes[i + 4] == b')')
+                                || (bytes[i - 1] == b'[' && bytes[i + 4] == b']'));
+                        if bracketed {
+                            return Some(y);
+                        }
+                        if fallback.is_none() {
+                            fallback = Some(y);
+                        }
+                    }
+                }
+            }
+            i += 4;
+        } else {
+            i += 1;
+        }
+    }
+    fallback
+}
+
+/// Extract a standardized quality badge (`4K`, `1080p`, `720p`, `480p`, `WEB-DL`, `HDRip`, `CAM`) from text.
+pub fn extract_quality(text: &str) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("2160p") || lower.contains("4k") || lower.contains("uhd") {
+        Some("4K".into())
+    } else if lower.contains("1080p") || lower.contains("fhd") {
+        Some("1080p".into())
+    } else if lower.contains("720p") || lower.contains("hdrip") {
+        Some("720p".into())
+    } else if lower.contains("480p") {
+        Some("480p".into())
+    } else if lower.contains("web-dl") || lower.contains("webdl") || lower.contains("webrip") {
+        Some("WEB-DL".into())
+    } else if lower.contains("bluray") || lower.contains("blu-ray") || lower.contains("bdrip") {
+        Some("BluRay".into())
+    } else if lower.contains("hdcam") || lower.contains("camrip") || lower.contains("cam ") {
+        Some("CAM".into())
+    } else {
+        None
+    }
+}
+
+fn read_uint_at(s: &str, start: usize, max_digits: usize) -> Option<(u32, usize)> {
+    let bytes = s.as_bytes();
+    let mut i = start;
+    while i < bytes.len() && matches!(bytes[i], b' ' | b'-' | b':' | b'#' | b'.' | b'_') {
+        i += 1;
+    }
+    let d_start = i;
+    while i < bytes.len() && bytes[i].is_ascii_digit() && (i - d_start) < max_digits {
+        i += 1;
+    }
+    if i == d_start {
+        return None;
+    }
+    let val = s[d_start..i].parse::<u32>().ok()?;
+    Some((val, i))
+}
+
+/// Parse a season number from text (e.g. `Season 2`, `S03`, `2nd Season`, `Staffel 1`, `Temporada 2`).
+pub fn parse_season_number(text: &str) -> Option<u32> {
+    let lower = text.to_ascii_lowercase();
+    for kw in ["season", "staffel", "temporada", "saison"] {
+        let mut pos = 0;
+        while let Some(rel) = lower[pos..].find(kw) {
+            let idx = pos + rel;
+            let prev_ok = idx == 0 || !lower.as_bytes()[idx - 1].is_ascii_alphabetic();
+            if prev_ok {
+                if let Some((n, _)) = read_uint_at(&lower, idx + kw.len(), 2) {
+                    if (1..=50).contains(&n) {
+                        return Some(n);
+                    }
+                }
+            }
+            pos = idx + kw.len();
+        }
+    }
+    // Check `S01` / `S1` tokens (avoiding `s1080p` / `s264`)
+    let bytes = lower.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b's' && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) {
+            let mut j = i + 1;
+            let d_start = j;
+            while j < bytes.len() && bytes[j].is_ascii_digit() && (j - d_start) < 2 {
+                j += 1;
+            }
+            if j > d_start {
+                let next_ok = j == bytes.len()
+                    || matches!(
+                        bytes[j],
+                        b'e' | b' ' | b'-' | b'_' | b'.' | b'/' | b')' | b']' | b':'
+                    );
+                if next_ok {
+                    if let Ok(n) = lower[d_start..j].parse::<u32>() {
+                        if (1..=50).contains(&n) {
+                            return Some(n);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Check `2x05` format
+    for i in 0..bytes.len() {
+        if bytes[i] == b'x' && i > 0 && bytes[i - 1].is_ascii_digit() {
+            let mut k = i;
+            while k > 0 && bytes[k - 1].is_ascii_digit() {
+                k -= 1;
+            }
+            let prev_ok = k == 0 || !bytes[k - 1].is_ascii_alphanumeric();
+            if prev_ok && (i - k) <= 2 {
+                if let Some((ep, end)) = read_uint_at(&lower, i + 1, 4) {
+                    let next_ok = end == bytes.len() || !bytes[end].is_ascii_alphabetic();
+                    if next_ok && ep > 0 && ep < 2000 {
+                        if let Ok(s) = lower[k..i].parse::<u32>() {
+                            if (1..=50).contains(&s) {
+                                return Some(s);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Parse an episode number from text (e.g. `S01E05`, `1x05`, `Episode 12`, `Ep 04`, `E09`).
+pub fn parse_episode_number(text: &str) -> Option<u32> {
+    let lower = text.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+
+    // 1. SxxEyy or Sxx Eyy
+    for i in 0..bytes.len() {
+        if bytes[i] == b's' && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) {
+            let mut j = i + 1;
+            let sd = j;
+            while j < bytes.len() && bytes[j].is_ascii_digit() && (j - sd) < 2 {
+                j += 1;
+            }
+            if j > sd {
+                while j < bytes.len() && matches!(bytes[j], b' ' | b'-' | b'_') {
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b'e' {
+                    if let Some((ep, _)) = read_uint_at(&lower, j + 1, 4) {
+                        if ep > 0 {
+                            return Some(ep);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. `1x02`
+    for i in 0..bytes.len() {
+        if bytes[i] == b'x' && i > 0 && bytes[i - 1].is_ascii_digit() {
+            let mut k = i;
+            while k > 0 && bytes[k - 1].is_ascii_digit() {
+                k -= 1;
+            }
+            if (i - k) <= 2 {
+                if let Some((ep, end)) = read_uint_at(&lower, i + 1, 4) {
+                    let next_ok = end == bytes.len() || !bytes[end].is_ascii_alphabetic();
+                    if next_ok && ep > 0 && ep < 2000 {
+                        return Some(ep);
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. `episode 12`, `ep 12`, `ep.12`
+    for kw in ["episode", "episodio", "ep"] {
+        let mut pos = 0;
+        while let Some(rel) = lower[pos..].find(kw) {
+            let idx = pos + rel;
+            let prev_ok = idx == 0 || !bytes[idx - 1].is_ascii_alphabetic();
+            let after = idx + kw.len();
+            let after_ok = after == bytes.len() || !bytes[after].is_ascii_alphabetic();
+            if prev_ok && after_ok {
+                if let Some((ep, _)) = read_uint_at(&lower, after, 4) {
+                    if ep > 0 && ep < 5000 {
+                        return Some(ep);
+                    }
+                }
+            }
+            pos = after;
+        }
+    }
+
+    // 4. Standalone `E01` / `E1`
+    for i in 0..bytes.len() {
+        if bytes[i] == b'e' && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) {
+            let mut j = i + 1;
+            let d_start = j;
+            while j < bytes.len() && bytes[j].is_ascii_digit() && (j - d_start) < 4 {
+                j += 1;
+            }
+            if j > d_start {
+                let next_ok = j == bytes.len()
+                    || matches!(bytes[j], b' ' | b'-' | b'_' | b'.' | b'/' | b')' | b']' | b':');
+                if next_ok {
+                    if let Ok(ep) = lower[d_start..j].parse::<u32>() {
+                        if ep > 0 && ep < 2000 {
+                            return Some(ep);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// Parse `(season, episode)` from text.
+pub fn parse_season_episode(text: &str) -> (Option<u32>, Option<u32>) {
+    (parse_season_number(text), parse_episode_number(text))
+}
+
+/// Detect media `tv_type` (`Movie`, `TvSeries`, `Anime`, `AsianDrama`) from title, URL, and HTML.
+pub fn detect_tv_type(title: &str, url: &str, html: &str, default_type: &str) -> String {
+    let t_low = title.to_ascii_lowercase();
+    let u_low = url.to_ascii_lowercase();
+    let h_low = if html.len() > 24_000 {
+        html[..24_000].to_ascii_lowercase()
+    } else {
+        html.to_ascii_lowercase()
+    };
+
+    let is_anime = u_low.contains("/anime")
+        || t_low.contains("[anime]")
+        || t_low.contains(" anime ");
+    let is_drama = u_low.contains("/drama")
+        || u_low.contains("/kdrama")
+        || u_low.contains("/k-drama")
+        || u_low.contains("/cdrama")
+        || t_low.contains("kdrama")
+        || t_low.contains("k-drama");
+
+    let has_series_url = u_low.contains("/series")
+        || u_low.contains("/tvshows")
+        || u_low.contains("/tv-shows")
+        || u_low.contains("/tv/")
+        || u_low.contains("/web-series")
+        || u_low.contains("/serial")
+        || u_low.contains("/show/");
+    let has_series_title = parse_season_number(&t_low).is_some()
+        || t_low.contains("complete series")
+        || t_low.contains("all episodes")
+        || t_low.contains("web series")
+        || t_low.contains("tv series")
+        || t_low.contains("episode ");
+    let has_series_html = h_low.contains("season 1")
+        || h_low.contains("s01e01")
+        || h_low.contains("episode 1")
+        || h_low.contains("episode 01")
+        || h_low.contains("all episodes");
+
+    if is_anime {
+        "Anime".into()
+    } else if is_drama {
+        "AsianDrama".into()
+    } else if has_series_url || has_series_title || has_series_html {
+        "TvSeries".into()
+    } else {
+        default_type.into()
+    }
+}
+
+/// Parse `load_links` `data` which may be a JSON array of URLs or a single URL string.
+pub fn parse_link_data(data: &str) -> Vec<String> {
+    let trimmed = data.trim();
+    if trimmed.starts_with('[') {
+        if let Ok(serde_json::Value::Array(arr)) = serde_json::from_str::<serde_json::Value>(trimmed)
+        {
+            return arr
+                .into_iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .filter(|s| !s.is_empty())
+                .collect();
+        }
+    }
+    if trimmed.is_empty() {
+        vec![]
+    } else {
+        vec![trimmed.to_string()]
+    }
+}
+
+/// Sort episodes by `(season, episode)` and deduplicate identical `(season, episode, data)`.
+pub fn sort_and_dedup_episodes(episodes: &mut Vec<ruststream_sdk::Episode>) {
+    episodes.sort_by_key(|e| (e.season.unwrap_or(1), e.episode.unwrap_or(0)));
+    let mut seen: Vec<(u32, u32, String)> = Vec::new();
+    episodes.retain(|e| {
+        let key = (
+            e.season.unwrap_or(1),
+            e.episode.unwrap_or(0),
+            e.data.clone(),
+        );
+        if seen.contains(&key) {
+            false
+        } else {
+            seen.push(key);
+            true
+        }
+    });
+}
+
+fn strip_tags(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut in_tag = false;
+    for ch in raw.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Parse WordPress/blog post HTML into properly indexed `(season, episode)` `Episode` entries.
+/// Groups multiple hoster links for the same `(season, episode)` into one `Episode` with a JSON URL array.
+pub fn extract_wp_series_episodes(
+    html: &str,
+    base_url: &str,
+    extra_hosters: &[&str],
+) -> Vec<ruststream_sdk::Episode> {
+    const DEFAULT_HOSTERS: &[&str] = &[
+        "hubcloud",
+        "gdflix",
+        "vcloud",
+        "hblinks",
+        "hubdrive",
+        "pixeldrain",
+        "driveleech",
+        "driveseed",
+        "fastdl",
+        "gdirect",
+        "filepress",
+        "hdstream4u",
+        "hubstream",
+        "gamerxyt",
+        "streamtape",
+        "dood",
+        "mixdrop",
+        "workers.dev",
+        "r2.dev",
+        "111477.xyz",
+    ];
+
+    let mut current_season: u32 = 1;
+    let mut ep_groups: Vec<(u32, u32, String, Vec<String>)> = Vec::new();
+    let mut pack_links: Vec<(u32, String, String)> = Vec::new();
+
+    let lower = html.to_ascii_lowercase();
+    let mut pos = 0;
+    while let Some(rel) = lower[pos..].find('<') {
+        let tag_start = pos + rel;
+        let Some(gt_rel) = lower[tag_start..].find('>') else {
+            break;
+        };
+        let tag_end = tag_start + gt_rel + 1;
+        let tag_raw = &lower[tag_start..tag_end];
+
+        if tag_raw.starts_with("<h1")
+            || tag_raw.starts_with("<h2")
+            || tag_raw.starts_with("<h3")
+            || tag_raw.starts_with("<h4")
+            || tag_raw.starts_with("<h5")
+            || tag_raw.starts_with("<strong")
+        {
+            let close = if tag_raw.starts_with("<h") && tag_raw.len() >= 3 {
+                format!("</{}>", &tag_raw[1..3])
+            } else {
+                "</strong>".to_string()
+            };
+            if let Some(c_rel) = lower[tag_end..].find(&close) {
+                let text = strip_tags(&html[tag_end..tag_end + c_rel]);
+                if let Some(s) = parse_season_number(&text) {
+                    current_season = s;
+                }
+            }
+        } else if tag_raw.starts_with("<a ") || tag_raw.starts_with("<a>") {
+            let close_rel = lower[tag_end..].find("</a>").unwrap_or(0);
+            let anchor_full = &html[tag_start..tag_end + close_rel];
+            if let Some(href) = select_first(anchor_full, "a", Some("href")) {
+                let full = fix_url(base_url, &href);
+                let full_low = full.to_ascii_lowercase();
+                let is_hoster = is_direct_media_url(&full_low)
+                    || DEFAULT_HOSTERS.iter().any(|k| full_low.contains(k))
+                    || extra_hosters.iter().any(|k| full_low.contains(&k.to_ascii_lowercase()));
+
+                if is_hoster
+                    && !full_low.contains("t.me/")
+                    && !full_low.contains("telegram")
+                    && !full_low.contains("how-to-download")
+                {
+                    let label = strip_tags(&html[tag_end..tag_end + close_rel]);
+                    let ctx_start = tag_start.saturating_sub(180);
+                    let ctx = strip_tags(&html[ctx_start..tag_start]);
+                    let combined = format!("{ctx} {label}");
+
+                    let s_num = parse_season_number(&label)
+                        .or_else(|| parse_season_number(&ctx))
+                        .unwrap_or(current_season);
+                    current_season = s_num;
+
+                    if let Some(ep_num) =
+                        parse_episode_number(&label).or_else(|| parse_episode_number(&combined))
+                    {
+                        if let Some(grp) = ep_groups
+                            .iter_mut()
+                            .find(|(s, e, _, _)| *s == s_num && *e == ep_num)
+                        {
+                            if !grp.3.contains(&full) {
+                                grp.3.push(full);
+                            }
+                        } else {
+                            let ep_name = if label.is_empty() {
+                                format!("S{s_num:02}E{ep_num:02}")
+                            } else {
+                                format!("S{s_num:02}E{ep_num:02} - {label}")
+                            };
+                            ep_groups.push((s_num, ep_num, ep_name, vec![full]));
+                        }
+                    } else if !pack_links.iter().any(|(_, _, u)| u == &full) {
+                        let p_name = if label.is_empty() {
+                            format!("Season {s_num}")
+                        } else {
+                            format!("S{s_num:02} - {label}")
+                        };
+                        pack_links.push((s_num, p_name, full));
+                    }
+                }
+            }
+        }
+        pos = tag_end;
+    }
+
+    if !ep_groups.is_empty() {
+        let mut out: Vec<ruststream_sdk::Episode> = ep_groups
+            .into_iter()
+            .map(|(s, e, name, urls)| ruststream_sdk::Episode {
+                data: serde_json::to_string(&urls).unwrap_or_else(|_| "[]".into()),
+                name: Some(name),
+                season: Some(s),
+                episode: Some(e),
+            })
+            .collect();
+        sort_and_dedup_episodes(&mut out);
+        return out;
+    }
+
+    // Fallback: if only season packs/quality links were found, index them per season
+    let mut season_ep_counter: HashMap<u32, u32> = HashMap::new();
+    let mut out = Vec::new();
+    for (s, name, url) in pack_links {
+        let ep_idx = season_ep_counter.entry(s).or_insert(0);
+        *ep_idx += 1;
+        out.push(ruststream_sdk::Episode {
+            data: serde_json::to_string(&vec![url]).unwrap_or_else(|_| "[]".into()),
+            name: Some(name),
+            season: Some(s),
+            episode: Some(*ep_idx),
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_season_and_episode_formats() {
+        assert_eq!(parse_season_episode("Breaking Bad S02E07 1080p"), (Some(2), Some(7)));
+        assert_eq!(parse_season_episode("Season 3 - Episode 12"), (Some(3), Some(12)));
+        assert_eq!(parse_season_episode("2x05 The One"), (Some(2), Some(5)));
+        assert_eq!(parse_season_episode("Ep. 09 [720p]"), (None, Some(9)));
+        assert_eq!(extract_year("Inception (2010) 1080p"), Some(2010));
+        assert_eq!(extract_quality("Dune 2021 2160p WEB-DL"), Some("4K".into()));
+    }
+}
