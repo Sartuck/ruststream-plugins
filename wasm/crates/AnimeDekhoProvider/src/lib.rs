@@ -17,7 +17,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "div.dgt-card__poster img", Some("src")))
                 .filter(|s| !s.contains("data:image"))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let card_low = card.to_ascii_lowercase();
+            let card_low = select_first(card, ".", None).unwrap_or_default().to_ascii_lowercase();
             let href_low = href.to_ascii_lowercase();
             let tv_type = if href_low.contains("/movie") || card_low.contains("movie") {
                 "AnimeMovie"

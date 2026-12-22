@@ -160,7 +160,7 @@ impl Provider for ToonTales {
             return Ok(vec![]);
         };
         let is_m3u8 = video_url.contains(".m3u8");
-        Ok(vec![ExtractorLink {
+        Ok(label_links(vec![ExtractorLink {
             source: NAME.into(),
             name: NAME.into(),
             url: video_url.into(),
@@ -168,7 +168,7 @@ impl Provider for ToonTales {
             quality: 720,
             is_m3u8,
             ..Default::default()
-        }])
+        }]))
     }
 }
 

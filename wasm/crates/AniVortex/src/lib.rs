@@ -319,7 +319,7 @@ impl Provider for AniVortex {
                 headers,
             });
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

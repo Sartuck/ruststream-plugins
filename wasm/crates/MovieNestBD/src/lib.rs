@@ -133,18 +133,17 @@ impl Provider for MovieNestBD {
                     });
                 }
             }
-            if eps.is_empty() && tv_type != "Movie" {
-                extract_wp_series_episodes(&html, MAIN_URL, &[])
-            } else {
-                sort_and_dedup_episodes(&mut eps);
-                eps
-            }
+            sort_and_dedup_episodes(&mut eps);
+            eps
         } else {
             Vec::new()
         };
 
         if episodes.len() > 1 && tv_type == "Movie" {
             tv_type = "TvSeries".into();
+        }
+        if episodes.is_empty() {
+            (tv_type, episodes) = wp_type_and_episodes(&title, url, &html, MAIN_URL, &[]);
         }
 
         if episodes.is_empty() {

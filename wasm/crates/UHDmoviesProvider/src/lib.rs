@@ -7,7 +7,7 @@ const NAME: &str = "UHDmovies";
 #[derive(Default)]
 pub struct UHDmoviesProvider;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", Some("gridlove-post"))
         .into_iter()
         .filter_map(|card| {
@@ -20,7 +20,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "div.entry-image > a > img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -93,7 +93,14 @@ impl Provider for UHDmoviesProvider {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let default_type = if req.data.contains("series") {
+            "TvSeries"
+        } else if req.data.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -116,7 +123,7 @@ impl Provider for UHDmoviesProvider {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -129,13 +136,8 @@ impl Provider for UHDmoviesProvider {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &["tech.unblockedgames"])
-        } else {
-            Vec::new()
-        };
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &["tech.unblockedgames"]);
 
         if episodes.is_empty() {
             let mut links = Vec::new();
@@ -197,7 +199,7 @@ impl Provider for UHDmoviesProvider {
             for media in resolve_embed_to_media(&item, MAIN_URL, 4) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
-                    name: "Direct".into(),
+                    name: host_label(&item),
                     is_m3u8: media.to_ascii_lowercase().contains(".m3u8"),
                     url: media,
                     referer: item.clone(),
@@ -206,7 +208,7 @@ impl Provider for UHDmoviesProvider {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

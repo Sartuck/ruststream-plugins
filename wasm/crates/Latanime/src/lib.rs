@@ -181,8 +181,8 @@ impl Provider for Latanime {
             if raw_url.contains("player.zilla-networks.com") {
                 if let Some(id) = raw_url.rsplit('/').next() {
                     links.push(ExtractorLink {
-                        source: "Zilla".into(),
-                        name: "HLS".into(),
+                        source: NAME.into(),
+                        name: "Zilla".into(),
                         url: format!("https://player.zilla-networks.com/m3u8/{id}"),
                         referer: format!("{raw_url}/"),
                         quality: 1080,

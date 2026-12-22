@@ -314,7 +314,7 @@ impl Provider for AniPm {
                     .and_then(|v| v.as_str())
                 {
                     links.push(ExtractorLink {
-                        source: "AniPm MultiAudio".into(),
+                        source: NAME.into(),
                         name: "AniPm Multi Audio".into(),
                         url: master.into(),
                         referer: format!("{MAIN_URL}/"),
@@ -326,7 +326,7 @@ impl Provider for AniPm {
             }
         }
 
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

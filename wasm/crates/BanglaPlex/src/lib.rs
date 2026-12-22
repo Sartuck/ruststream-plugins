@@ -115,7 +115,7 @@ impl Provider for BanglaPlex {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
+        let mut tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = Vec::new();
         if tv_type != "Movie" {
@@ -141,11 +141,10 @@ impl Provider for BanglaPlex {
                     }
                 }
             }
-            if episodes.is_empty() {
-                episodes = extract_wp_series_episodes(&html, MAIN_URL, &[]);
-            } else {
-                sort_and_dedup_episodes(&mut episodes);
-            }
+            sort_and_dedup_episodes(&mut episodes);
+        }
+        if episodes.is_empty() {
+            (tv_type, episodes) = wp_type_and_episodes(&title, url, &html, MAIN_URL, &[]);
         }
 
         if episodes.is_empty() {

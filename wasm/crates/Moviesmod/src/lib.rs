@@ -115,17 +115,8 @@ impl Provider for Moviesmod {
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.imdbwp__teaser", None);
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let mut tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &["episodes", "modrefer", "tech.unblocked"])
-        } else {
-            Vec::new()
-        };
-
-        if episodes.len() > 1 && tv_type == "Movie" {
-            tv_type = "TvSeries".into();
-        }
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &["episodes", "modrefer", "tech.unblocked"]);
 
         if episodes.is_empty() {
             episodes.push(Episode {

@@ -8,7 +8,7 @@ const NAME: &str = "XD Movies";
 #[derive(Default)]
 pub struct XDMovies;
 
-fn parse_grid(html: &str) -> Vec<SearchResponse> {
+fn parse_grid(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let grid = between(html, "movie-grid", "</section>")
         .or_else(|| between(html, "movie-grid", "</div>"))
         .unwrap_or(html);
@@ -23,7 +23,7 @@ fn parse_grid(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -85,7 +85,14 @@ impl Provider for XDMovies {
             format!("{MAIN_URL}/{}{sep}page={page}", req.data.trim_start_matches('/'))
         };
         let html = host::http_get(&url)?;
-        let list = parse_grid(&html);
+        let default_type = if req.data.contains("series") {
+            "TvSeries"
+        } else if req.data.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
+        let list = parse_grid(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -177,13 +184,8 @@ impl Provider for XDMovies {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &["hubcdn"])
-        } else {
-            Vec::new()
-        };
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &["hubcdn"]);
 
         if episodes.is_empty() {
             let mut links = Vec::new();

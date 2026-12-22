@@ -181,13 +181,8 @@ impl Provider for Tamilblasters {
         let plot = og_meta(&html, "og:description")
             .or_else(|| select_first(&html, "div.entry-content p, article p", None));
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &[])
-        } else {
-            Vec::new()
-        };
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &[]);
 
         if episodes.is_empty() {
             episodes.push(Episode {

@@ -27,9 +27,10 @@ fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "h3 a", None))?;
             let href = fix_url(MAIN_URL, &select_first(card, "h3 > a", Some("href"))?);
             let poster = get_img(card, "img");
-            let lower = format!("{title} {href} {card}").to_ascii_lowercase();
+            let text = select_first(card, ".", None).unwrap_or_default();
+            let lower = format!("{title} {href} {text}").to_ascii_lowercase();
             let tv_type = if lower.contains("movie") {
-                "Movie"
+                "AnimeMovie"
             } else if lower.contains("cartoon") {
                 "Cartoon"
             } else {
@@ -53,7 +54,7 @@ impl Provider for DoraBash {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "hi".into(),
-            supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
+            supported_types: vec!["AnimeMovie".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
             main_pages: vec![
                 MainPageRequest { name: "Seasons".into(), data: "anime-type/tv".into(), horizontal_images: false },
@@ -76,7 +77,7 @@ impl Provider for DoraBash {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
         let default_type = if path.contains("movie") {
-            "Movie"
+            "AnimeMovie"
         } else if path.contains("cartoon") {
             "Cartoon"
         } else {
@@ -147,7 +148,7 @@ impl Provider for DoraBash {
                 name: title.clone(),
                 url: target_url,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type: "AnimeMovie".into(),
                 plot,
                 poster_url: poster,
                 year,
@@ -270,7 +271,7 @@ impl Provider for DoraBash {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

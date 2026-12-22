@@ -464,6 +464,108 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
     nested
 }
 
+const HOST_NAMES: &[(&str, &str)] = &[
+    ("hubcloud", "HubCloud"),
+    ("gamerxyt", "HubCloud"),
+    ("vcloud", "V-Cloud"),
+    ("gdflix", "GDFlix"),
+    ("pixeldrain", "Pixeldrain"),
+    ("driveleech", "DriveLeech"),
+    ("driveseed", "DriveSeed"),
+    ("hubdrive", "HubDrive"),
+    ("hubcdn", "HubCDN"),
+    ("hblinks", "HBLinks"),
+    ("hubstream", "HubStream"),
+    ("hdstream4u", "HDStream4u"),
+    ("fastdl", "FastDL"),
+    ("filepress", "FilePress"),
+    ("streamtape", "StreamTape"),
+    ("streamwish", "StreamWish"),
+    ("filemoon", "FileMoon"),
+    ("vidhide", "VidHide"),
+    ("mixdrop", "MixDrop"),
+    ("mp4upload", "MP4Upload"),
+    ("megacloud", "MegaCloud"),
+    ("dood", "DoodStream"),
+    ("voe.sx", "VOE"),
+    ("ok.ru", "OK.ru"),
+    ("zilla-networks", "Zilla"),
+    ("workers.dev", "Cloudflare"),
+    ("r2.dev", "Cloudflare R2"),
+    ("googlevideo", "Google Video"),
+    ("googleusercontent", "Google Drive"),
+    ("drive.google", "Google Drive"),
+    ("111477.xyz", "DahmerMovies"),
+];
+
+fn url_host(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#', ':']).next().unwrap_or_default();
+    host.trim_start_matches("www.").to_ascii_lowercase()
+}
+
+fn known_host(host: &str) -> Option<&'static str> {
+    HOST_NAMES.iter().find(|(key, _)| host.contains(key)).map(|(_, name)| *name)
+}
+
+/// Readable name of the hoster behind `url`, e.g. `HubCloud`, or `Luluvdo` for `https://luluvdo.com/e/1`.
+pub fn host_label(url: &str) -> String {
+    let host = url_host(url);
+    if let Some(name) = known_host(&host) {
+        return name.into();
+    }
+    let parts: Vec<&str> = host.split('.').collect();
+    if parts.len() < 2 || parts.iter().all(|p| p.parse::<u8>().is_ok()) {
+        return host;
+    }
+    // `cdn.site.com` -> `site`, `site.co.uk` -> `site`
+    let mut idx = parts.len() - 2;
+    if idx > 0 && matches!(parts[idx], "co" | "com" | "net" | "org") {
+        idx -= 1;
+    }
+    let mut chars = parts[idx].chars();
+    chars.next().map_or(String::new(), |c| c.to_uppercase().chain(chars).collect())
+}
+
+/// Name `link` after where it plays from: `HubCloud [Pixeldrain]`, `Dub [FileMoon]`. The app puts the
+/// plugin name (`source`) in front. `page_url` is the hoster page that `link.url` was found on.
+fn label_link(link: &mut ruststream_sdk::ExtractorLink, page_url: &str) {
+    let text = format!("{} {}", link.name, link.url).to_ascii_lowercase();
+    if let Some(q) = [2160, 1080, 720, 480, 360].into_iter().find(|q| text.contains(&format!("{q}p"))) {
+        link.quality = q;
+    }
+    let name = link.name.trim().to_string();
+    let lower = name.to_ascii_lowercase();
+    let source = link.source.to_ascii_lowercase();
+    let is_generic = lower == source
+        || lower == format!("{source} stream")
+        || matches!(
+            lower.as_str(),
+            "" | "embed" | "embed player" | "direct" | "stream" | "download" | "download/stream" | "hls" | "server"
+        );
+    let page_host = host_label(page_url);
+    let mut label = if is_generic { page_host.clone() } else { name };
+    let mut add = |host: &str| {
+        if !host.is_empty() && !label.to_ascii_lowercase().contains(&host.to_ascii_lowercase()) {
+            label = format!("{label} [{host}]");
+        }
+    };
+    add(&page_host);
+    if let Some(media_host) = known_host(&url_host(&link.url)) {
+        add(media_host);
+    }
+    link.name = label;
+}
+
+/// Name links that already are direct media after the host they play from.
+pub fn label_links(mut links: Vec<ruststream_sdk::ExtractorLink>) -> Vec<ruststream_sdk::ExtractorLink> {
+    for link in &mut links {
+        let url = link.url.clone();
+        label_link(link, &url);
+    }
+    links
+}
+
 // shortcut: stops after 5 resolved links, but dead hosts can still use up the app's 120 s limit;
 // emit links one by one once ruststream_sdk exports `rs_load_links_stream`.
 const MAX_RESOLVED_LINKS: usize = 5;
@@ -503,6 +605,7 @@ pub fn resolve_links_list(
             let mut item = link.clone();
             item.is_m3u8 = media.contains(".m3u8");
             item.url = media;
+            label_link(&mut item, &link.url);
             out.push(item);
         }
     }
@@ -855,44 +958,44 @@ pub fn parse_season_episode(text: &str) -> (Option<u32>, Option<u32>) {
     (parse_season_number(text), parse_episode_number(text))
 }
 
-/// Detect media `tv_type` (`Movie`, `TvSeries`, `Anime`, `AsianDrama`) from title and URL.
+/// Detect media `tv_type` (`Movie`, `TvSeries`, `Anime`, `AnimeMovie`, `AsianDrama`) from title and URL path.
+/// `default_type` is the type of the site section the title was found in; `title` and `url` can refine it.
 pub fn detect_tv_type(title: &str, url: &str, default_type: &str) -> String {
-    let t_low = title.to_ascii_lowercase();
-    let u_low = url.to_ascii_lowercase();
+    let title = title.to_ascii_lowercase();
+    // Path only: hosts such as `movies4u` or `zdkserials` say nothing about a single title.
+    let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let path = after_scheme.find('/').map_or("", |i| &after_scheme[i..]).to_ascii_lowercase();
+    let has = |text: &str, keys: &[&str]| keys.iter().any(|k| text.contains(k));
 
-    let is_anime = u_low.contains("/anime")
-        || t_low.contains("[anime]")
-        || t_low.contains(" anime ");
-    let is_drama = u_low.contains("/drama")
-        || u_low.contains("/kdrama")
-        || u_low.contains("/k-drama")
-        || u_low.contains("/cdrama")
-        || t_low.contains("kdrama")
-        || t_low.contains("k-drama");
+    let is_series = parse_season_number(&title).is_some()
+        || parse_episode_number(&title).is_some()
+        || has(&title, &["complete series", "full series", "all episodes", "web series", "web-series", "tv series", "miniseries", "mini series"]);
+    let is_movie = !is_series
+        && (has(&title, &["full movie", "(movie)", "the movie"])
+            || has(&path, &["/movie/", "/movies/", "/film/", "/films/", "full-movie"]));
+    let is_series = is_series
+        || (!is_movie
+            && (parse_season_number(&path).is_some()
+                || has(&path, &["/series", "/tvshows", "/tv-shows", "/tv-series", "/tv/", "/web-series", "/serial", "/show/"])));
 
-    let has_series_url = u_low.contains("/series")
-        || u_low.contains("/tvshows")
-        || u_low.contains("/tv-shows")
-        || u_low.contains("/tv/")
-        || u_low.contains("/web-series")
-        || u_low.contains("/serial")
-        || u_low.contains("/show/");
-    let has_series_title = parse_season_number(&t_low).is_some()
-        || t_low.contains("complete series")
-        || t_low.contains("all episodes")
-        || t_low.contains("web series")
-        || t_low.contains("tv series")
-        || t_low.contains("episode ");
+    let is_anime = default_type.starts_with("Anime")
+        || path.contains("/anime")
+        || title.split(|c: char| !c.is_alphanumeric()).any(|w| w == "anime");
+    let is_drama = has(&path, &["/drama", "/kdrama", "/k-drama", "/cdrama"])
+        || has(&title, &["kdrama", "k-drama", "korean drama"]);
 
     if is_anime {
-        "Anime".into()
+        if is_movie || (default_type == "AnimeMovie" && !is_series) { "AnimeMovie" } else { "Anime" }
     } else if is_drama {
-        "AsianDrama".into()
-    } else if has_series_url || has_series_title {
-        "TvSeries".into()
+        "AsianDrama"
+    } else if is_series && default_type == "Movie" {
+        "TvSeries"
+    } else if is_movie {
+        "Movie"
     } else {
-        default_type.into()
+        default_type
     }
+    .into()
 }
 
 /// Parse `load_links` `data` which may be a JSON array of URLs or a single URL string.
@@ -948,6 +1051,34 @@ fn strip_tags(raw: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Type and episodes of a WordPress/blog post. Links to two or more episodes make a post a series even
+/// when its title does not say so; films get no episodes, so their quality links are not shown as such.
+pub fn wp_type_and_episodes(
+    title: &str,
+    url: &str,
+    html: &str,
+    base_url: &str,
+    extra_hosters: &[&str],
+) -> (String, Vec<ruststream_sdk::Episode>) {
+    let section = og_meta(html, "article:section").unwrap_or_default().to_ascii_lowercase();
+    let default_type = if section.contains("anime") {
+        "Anime"
+    } else if section.contains("series") || section.contains("tv show") {
+        "TvSeries"
+    } else {
+        "Movie"
+    };
+    let mut tv_type = detect_tv_type(title, url, default_type);
+    let (episodes, packs) = collect_wp_episodes(html, base_url, extra_hosters);
+    if tv_type.ends_with("Movie") {
+        if episodes.len() < 2 {
+            return (tv_type, Vec::new());
+        }
+        tv_type = if tv_type == "Movie" { "TvSeries" } else { "Anime" }.into();
+    }
+    (tv_type, if episodes.is_empty() { packs } else { episodes })
+}
+
 /// Parse WordPress/blog post HTML into properly indexed `(season, episode)` `Episode` entries.
 /// Groups multiple hoster links for the same `(season, episode)` into one `Episode` with a JSON URL array.
 pub fn extract_wp_series_episodes(
@@ -955,6 +1086,16 @@ pub fn extract_wp_series_episodes(
     base_url: &str,
     extra_hosters: &[&str],
 ) -> Vec<ruststream_sdk::Episode> {
+    let (episodes, packs) = collect_wp_episodes(html, base_url, extra_hosters);
+    if episodes.is_empty() { packs } else { episodes }
+}
+
+/// Returns (links with an episode number, season packs and other links).
+fn collect_wp_episodes(
+    html: &str,
+    base_url: &str,
+    extra_hosters: &[&str],
+) -> (Vec<ruststream_sdk::Episode>, Vec<ruststream_sdk::Episode>) {
     const DEFAULT_HOSTERS: &[&str] = &[
         "hubcloud",
         "gdflix",
@@ -1077,34 +1218,31 @@ pub fn extract_wp_series_episodes(
         pos = tag_end;
     }
 
-    if !ep_groups.is_empty() {
-        let mut out: Vec<ruststream_sdk::Episode> = ep_groups
-            .into_iter()
-            .map(|(s, e, name, urls)| ruststream_sdk::Episode {
-                data: serde_json::to_string(&urls).unwrap_or_else(|_| "[]".into()),
-                name: Some(name),
-                season: Some(s),
-                episode: Some(e),
-            })
-            .collect();
-        sort_and_dedup_episodes(&mut out);
-        return out;
-    }
+    let mut episodes: Vec<ruststream_sdk::Episode> = ep_groups
+        .into_iter()
+        .map(|(s, e, name, urls)| ruststream_sdk::Episode {
+            data: serde_json::to_string(&urls).unwrap_or_else(|_| "[]".into()),
+            name: Some(name),
+            season: Some(s),
+            episode: Some(e),
+        })
+        .collect();
+    sort_and_dedup_episodes(&mut episodes);
 
-    // Fallback: if only season packs/quality links were found, index them per season
+    // Season packs/quality links are indexed per season
     let mut season_ep_counter: HashMap<u32, u32> = HashMap::new();
-    let mut out = Vec::new();
+    let mut packs = Vec::new();
     for (s, name, url) in pack_links {
         let ep_idx = season_ep_counter.entry(s).or_insert(0);
         *ep_idx += 1;
-        out.push(ruststream_sdk::Episode {
+        packs.push(ruststream_sdk::Episode {
             data: serde_json::to_string(&vec![url]).unwrap_or_else(|_| "[]".into()),
             name: Some(name),
             season: Some(s),
             episode: Some(*ep_idx),
         });
     }
-    out
+    (episodes, packs)
 }
 
 #[cfg(test)]
@@ -1187,9 +1325,56 @@ mod tests {
     }
 
     #[test]
-    fn tv_type_comes_from_title_and_url() {
-        assert_eq!(detect_tv_type("Inception (2010)", "https://x.test/inception", "Movie"), "Movie");
-        assert_eq!(detect_tv_type("Dark Season 1", "https://x.test/dark", "Movie"), "TvSeries");
+    fn tv_type_comes_from_title_url_and_section() {
+        let t = |title, path, default| detect_tv_type(title, &format!("https://movies4u.test{path}"), default);
+        assert_eq!(t("Inception (2010)", "/inception", "Movie"), "Movie");
+        assert_eq!(t("Dark Season 1", "/dark", "Movie"), "TvSeries");
+        assert_eq!(t("Dark", "/dark-season-2-hindi/", "Movie"), "TvSeries");
+        assert_eq!(t("Dark", "/dark", "TvSeries"), "TvSeries");
+        assert_eq!(t("Viruman (2022) | Full Movie", "/viruman", "TvSeries"), "Movie");
+        assert_eq!(t("Star Wars: Episode IV", "/star-wars", "Movie"), "Movie");
+        assert_eq!(t("Naruto Season 2", "/naruto", "Anime"), "Anime");
+        assert_eq!(t("Naruto the Movie", "/naruto", "Anime"), "AnimeMovie");
+        assert_eq!(t("Goblin Season 1", "/k-drama/goblin", "Movie"), "AsianDrama");
+        assert_eq!(detect_tv_type("Heat", "https://serial.test/heat", "Movie"), "Movie");
+    }
+
+    #[test]
+    fn wp_posts_are_series_only_with_real_episodes() {
+        let link = |label: &str, id: &str| format!("<h4>{label}</h4><a href=\"https://hubcloud.test/{id}\">Get</a>");
+        let kind = |title: &str, html: &str| {
+            let (t, eps) = wp_type_and_episodes(title, "https://x.test/p", html, "https://x.test", &[]);
+            (t, eps.len())
+        };
+        let film = link("480p", "a") + &link("1080p", "b");
+        let show = link("Episode 1", "a") + &link("Episode 2", "b");
+        assert_eq!(kind("Heat (1995)", &film), ("Movie".into(), 0));
+        assert_eq!(kind("Dark", &show), ("TvSeries".into(), 2));
+        assert_eq!(kind("Dark Season 1", &film), ("TvSeries".into(), 2));
+        let in_section = format!("<meta property=\"article:section\" content=\"Web Series\">{film}");
+        assert_eq!(kind("Dark", &in_section).0, "TvSeries");
+    }
+
+    #[test]
+    fn links_are_named_after_their_host() {
+        let label = |name: &str, url: &str, page: &str| {
+            let mut l = ruststream_sdk::ExtractorLink {
+                source: "VegaMovies".into(),
+                name: name.into(),
+                url: url.into(),
+                quality: 1080,
+                ..Default::default()
+            };
+            label_link(&mut l, page);
+            (l.name, l.quality)
+        };
+        let px = "https://pixeldrain.com/api/file/a";
+        assert_eq!(label("VegaMovies", px, "https://hubcloud.one/v/1"), ("HubCloud [Pixeldrain]".into(), 1080));
+        assert_eq!(label("Embed", "https://c.test/a.720p.mp4", "https://www.luluvdo.com/e/1"), ("Luluvdo".into(), 720));
+        assert_eq!(label("Dub", "https://c.test/a.mp4", "https://filemoon.sx/e/1"), ("Dub [FileMoon]".into(), 1080));
+        assert_eq!(label("VOE", "https://c.test/a.mp4", "https://voe.sx/e/1"), ("VOE".into(), 1080));
+        assert_eq!(host_label("https://cdn.site.co.uk/x"), "Site");
+        assert_eq!(host_label("https://10.0.0.1:80/x"), "10.0.0.1");
     }
 
     #[test]

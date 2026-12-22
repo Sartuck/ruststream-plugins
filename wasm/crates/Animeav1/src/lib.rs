@@ -207,7 +207,7 @@ impl Provider for Animeav1 {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

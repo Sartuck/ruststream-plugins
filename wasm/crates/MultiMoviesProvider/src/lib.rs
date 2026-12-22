@@ -159,8 +159,8 @@ impl Provider for MultiMoviesProvider {
                 });
             }
         }
-        if episodes.is_empty() && tv_type != "Movie" {
-            episodes = extract_wp_series_episodes(&html, MAIN_URL, &[]);
+        if episodes.is_empty() {
+            (tv_type, episodes) = wp_type_and_episodes(&title, url, &html, MAIN_URL, &[]);
         }
         if episodes.is_empty() {
             episodes.push(Episode {

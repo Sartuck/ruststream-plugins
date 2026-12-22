@@ -252,7 +252,7 @@ impl Provider for AniKoto {
             if let Some(m3u8) = decode_hash_m3u8(&embed_url) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
-                    name: format!("{NAME} Stream"),
+                    name: host_label(&embed_url),
                     url: m3u8,
                     referer: embed_url,
                     quality: 1080,
@@ -271,7 +271,7 @@ impl Provider for AniKoto {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

@@ -7,7 +7,7 @@ const NAME: &str = "VegaMovies";
 #[derive(Default)]
 pub struct VegaMovies;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut cards = extract_blocks(html, "article", None);
     if cards.is_empty() {
         let grid = between(html, "movies-grid", "</div>").unwrap_or(html);
@@ -24,7 +24,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -107,7 +107,14 @@ impl Provider for VegaMovies {
         };
         let url = fix_url(MAIN_URL, &path);
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let default_type = if req.data.contains("series") {
+            "TvSeries"
+        } else if req.data.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -130,7 +137,7 @@ impl Provider for VegaMovies {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -143,13 +150,8 @@ impl Provider for VegaMovies {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &["vcloud", "gdirect", "fastdl"])
-        } else {
-            Vec::new()
-        };
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &["vcloud", "gdirect", "fastdl"]);
 
         if episodes.is_empty() {
             let mut links = Vec::new();

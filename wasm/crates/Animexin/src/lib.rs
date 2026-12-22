@@ -19,7 +19,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .unwrap_or_default()
                 .to_ascii_lowercase();
             let tv_type = if typez.contains("movie") {
-                "Movie"
+                "AnimeMovie"
             } else if typez.contains("ova") {
                 "OVA"
             } else {
@@ -55,7 +55,7 @@ impl Provider for Animexin {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Movie".into(), "Anime".into(), "OVA".into()],
+            supported_types: vec!["AnimeMovie".into(), "Anime".into(), "OVA".into()],
             has_main_page: true,
             main_pages: vec![
                 MainPageRequest {
@@ -121,7 +121,7 @@ impl Provider for Animexin {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.entry-content", None);
         let spe = select_first(&html, ".spe", None).unwrap_or_default();
-        let is_movie = spe.contains("Movie");
+        let is_movie = spe.contains("AnimeMovie");
 
         let mut episodes = Vec::new();
         if is_movie {
@@ -157,7 +157,7 @@ impl Provider for Animexin {
             episodes.reverse();
         }
 
-        let tv_type = if is_movie { "Movie" } else { "Anime" };
+        let tv_type = if is_movie { "AnimeMovie" } else { "Anime" };
         Ok(LoadResponse {
             name: title,
             url: url.into(),

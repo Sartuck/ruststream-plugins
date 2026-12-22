@@ -21,9 +21,9 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let href_low = href.to_ascii_lowercase();
-            let card_low = card.to_ascii_lowercase();
+            let card_low = select_first(card, ".", None).unwrap_or_default().to_ascii_lowercase();
             let tv_type = if href_low.contains("/movies/") || card_low.contains("movie") {
-                "Movie"
+                "AnimeMovie"
             } else if href_low.contains("/cartoon/") || card_low.contains("cartoon") {
                 "Cartoon"
             } else {
@@ -71,7 +71,7 @@ impl Provider for Animesalt {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "hi".into(),
-            supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
+            supported_types: vec!["AnimeMovie".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
             main_pages: vec![
                 MainPageRequest {
@@ -186,7 +186,7 @@ impl Provider for Animesalt {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_movie { "Movie".into() } else { "Anime".into() },
+            tv_type: if is_movie { "AnimeMovie".into() } else { "Anime".into() },
             plot,
             poster_url: poster,
             episodes,

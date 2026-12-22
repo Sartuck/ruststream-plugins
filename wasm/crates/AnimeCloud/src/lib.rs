@@ -264,7 +264,7 @@ impl Provider for AnimeCloud {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

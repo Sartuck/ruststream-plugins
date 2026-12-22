@@ -125,13 +125,8 @@ impl Provider for FourKHDHub {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, "Movie");
-
-        let mut episodes = if tv_type != "Movie" {
-            extract_wp_series_episodes(&html, MAIN_URL, &["hubdrive", "id="])
-        } else {
-            Vec::new()
-        };
+        let (tv_type, mut episodes) =
+            wp_type_and_episodes(&title, url, &html, MAIN_URL, &["hubdrive", "id="]);
 
         if episodes.is_empty() {
             let mut links: Vec<String> = Vec::new();
@@ -177,7 +172,7 @@ impl Provider for FourKHDHub {
             for media in resolve_embed_to_media(&raw, MAIN_URL, 4) {
                 links.push(ExtractorLink {
                     source: NAME.into(),
-                    name: NAME.into(),
+                    name: host_label(&raw),
                     url: media.clone(),
                     referer: format!("{MAIN_URL}/"),
                     quality: 1080,
@@ -186,7 +181,7 @@ impl Provider for FourKHDHub {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

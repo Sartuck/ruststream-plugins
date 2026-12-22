@@ -284,7 +284,7 @@ impl Provider for Kickassanime {
                 }
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

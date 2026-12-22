@@ -21,7 +21,7 @@ fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
                 .map(|p| fix_url(MAIN_URL, &p));
             let typez = select_first(card, ".typez", None).unwrap_or_default().to_ascii_lowercase();
             let tv_type = if typez.contains("movie") || title.to_ascii_lowercase().contains("movie") {
-                "Movie"
+                "AnimeMovie"
             } else {
                 default_type
             };
@@ -55,7 +55,7 @@ impl Provider for Chikianimation {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "zh".into(),
-            supported_types: vec!["Anime".into(), "Movie".into()],
+            supported_types: vec!["Anime".into(), "AnimeMovie".into()],
             has_main_page: true,
             main_pages: vec![
                 MainPageRequest { name: "Recently Updated".into(), data: "anime/?status=&type=&order=update".into(), horizontal_images: false },
@@ -80,7 +80,7 @@ impl Provider for Chikianimation {
         } else {
             format!("{MAIN_URL}/{}/page/{page}/", data.trim_end_matches('/'))
         };
-        let default_type = if data.contains("type=movie") { "Movie" } else { "Anime" };
+        let default_type = if data.contains("type=movie") { "AnimeMovie" } else { "Anime" };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html, default_type);
         let has_next = !list.is_empty();
@@ -150,7 +150,7 @@ impl Provider for Chikianimation {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_movie { "Movie".into() } else { "Anime".into() },
+            tv_type: if is_movie { "AnimeMovie".into() } else { "Anime".into() },
             plot,
             poster_url: poster,
             episodes,

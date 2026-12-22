@@ -262,7 +262,7 @@ impl Provider for Kimera {
                 }
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

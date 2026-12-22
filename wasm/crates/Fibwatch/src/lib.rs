@@ -210,7 +210,7 @@ impl Provider for Fibwatch {
                         }
                     }
                 }
-                return Ok(links);
+                return Ok(label_links(links));
             }
             data.to_string()
         } else {
@@ -256,7 +256,7 @@ impl Provider for Fibwatch {
                 }
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

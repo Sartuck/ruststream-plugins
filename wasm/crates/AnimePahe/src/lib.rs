@@ -211,7 +211,7 @@ impl Provider for AnimePahe {
         for kwik_url in select_all(&html, "button[data-src]", Some("data-src")) {
             if kwik_url.contains("kwik") {
                 links.push(ExtractorLink {
-                    source: "Kwik".into(),
+                    source: NAME.into(),
                     name: "Kwik".into(),
                     url: kwik_url,
                     referer: data.into(),

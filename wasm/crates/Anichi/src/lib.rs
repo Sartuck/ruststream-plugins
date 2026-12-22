@@ -264,7 +264,7 @@ impl Provider for Anichi {
                             for l in arr {
                                 if let Some(u) = l.get("link").and_then(|v| v.as_str()) {
                                     links.push(ExtractorLink {
-                                        source: s_name.into(),
+                                        source: NAME.into(),
                                         name: s_name.into(),
                                         url: u.into(),
                                         referer: format!("{MAIN_URL}/"),
@@ -280,7 +280,7 @@ impl Provider for Anichi {
                 }
             } else if decoded.starts_with("http") && (decoded.contains(".m3u8") || decoded.contains(".mp4")) {
                 links.push(ExtractorLink {
-                    source: s_name.into(),
+                    source: NAME.into(),
                     name: s_name.into(),
                     url: decoded.clone(),
                     referer: format!("{MAIN_URL}/"),
@@ -290,7 +290,7 @@ impl Provider for Anichi {
                 });
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

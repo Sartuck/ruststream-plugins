@@ -279,7 +279,7 @@ impl Provider for XonProvider {
         if data.is_empty() {
             return Ok(vec![]);
         }
-        Ok(vec![ExtractorLink {
+        Ok(label_links(vec![ExtractorLink {
             source: NAME.into(),
             name: NAME.into(),
             url: data.into(),
@@ -287,7 +287,7 @@ impl Provider for XonProvider {
             quality: 720,
             is_m3u8: data.to_ascii_lowercase().contains(".m3u8"),
             ..Default::default()
-        }])
+        }]))
     }
 }
 

@@ -21,7 +21,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .unwrap_or_default()
                 .to_ascii_lowercase();
             let tv_type = if typez.contains("movie") {
-                "Movie"
+                "AnimeMovie"
             } else if typez.contains("ova") {
                 "OVA"
             } else {
@@ -53,7 +53,7 @@ impl Provider for Animekhor {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "zh".into(),
-            supported_types: vec!["Anime".into(), "Movie".into()],
+            supported_types: vec!["Anime".into(), "AnimeMovie".into()],
             has_main_page: true,
             main_pages: vec![
                 MainPageRequest {
@@ -125,7 +125,7 @@ impl Provider for Animekhor {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.entry-content", None);
         let spe = select_first(&html, ".spe", None).unwrap_or_default();
-        let is_movie = spe.contains("Movie");
+        let is_movie = spe.contains("AnimeMovie");
 
         let mut episodes = Vec::new();
         let list_html = extract_blocks(&html, "div", Some("eplister"))
@@ -176,7 +176,7 @@ impl Provider for Animekhor {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_movie { "Movie" } else { "Anime" }.into(),
+            tv_type: if is_movie { "AnimeMovie" } else { "Anime" }.into(),
             plot,
             poster_url: poster,
             episodes,

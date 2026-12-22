@@ -292,7 +292,7 @@ impl Provider for Gotaku {
                 }
             }
         }
-        Ok(links)
+        Ok(label_links(links))
     }
 }
 

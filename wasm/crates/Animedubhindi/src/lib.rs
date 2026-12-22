@@ -22,7 +22,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let card_low = card.to_ascii_lowercase();
+            let card_low = select_first(card, ".", None).unwrap_or_default().to_ascii_lowercase();
             let href_low = href.to_ascii_lowercase();
             let tv_type = if href_low.contains("movie") || card_low.contains("movie") {
                 "AnimeMovie"
