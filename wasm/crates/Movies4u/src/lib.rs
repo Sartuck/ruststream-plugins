@@ -7,14 +7,14 @@ const NAME: &str = "Movies4u";
 #[derive(Default)]
 pub struct Movies4u;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
             let title = select_first(card, "h3 a, h2 a", None)?;
             let href = fix_url(MAIN_URL, &select_first(card, "h3 a, h2 a", Some("href"))?);
             let poster = select_first(card, "img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -36,20 +36,72 @@ impl Provider for Movies4u {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "hi".into(),
-            supported_types: vec!["Movie".into(), "TvSeries".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "category/bollywood-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "South Indian".into(),
+                    data: "category/south-indian-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hindi Dubbed".into(),
+                    data: "category/hindi-dubbed-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Dual Audio".into(),
+                    data: "category/dual-audio-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime/".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "category/bollywood-movies/" } else { req.data.as_str() };
-        let url = format!("{MAIN_URL}/{data}page/{page}/");
+        let data = if req.data.is_empty() {
+            "category/bollywood-movies/"
+        } else {
+            req.data.trim_matches('/')
+        };
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{data}/")
+        } else {
+            format!("{MAIN_URL}/{data}/page/{page}/")
+        };
+        let default_type = if data.contains("web-series") || data.contains("series") {
+            "TvSeries"
+        } else if data.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: if req.name.is_empty() { "BollyWood".into() } else { req.name },
-                list: parse_cards(&html),
-                is_horizontal_images: false,
+                name: if req.name.is_empty() { "Bollywood".into() } else { req.name },
+                list: parse_cards(&html, default_type),
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -58,7 +110,7 @@ impl Provider for Movies4u {
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/page/{page}/?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -71,13 +123,17 @@ impl Provider for Movies4u {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let mut tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &[])
         } else {
             Vec::new()
         };
+
+        if episodes.len() > 1 && tv_type == "Movie" {
+            tv_type = "TvSeries".into();
+        }
 
         if episodes.is_empty() {
             episodes.push(Episode {

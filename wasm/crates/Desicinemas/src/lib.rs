@@ -16,11 +16,12 @@ fn parse_list(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(item, "img", Some("data-src"))
                 .or_else(|| select_first(item, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, "Movie");
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -36,12 +37,29 @@ impl Provider for Desicinemas {
             lang: "hi".into(),
             supported_types: vec!["Movie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Home".into(), data: "/".into(), horizontal_images: false },
+                MainPageRequest { name: "Bollywood".into(), data: "category/bollywood".into(), horizontal_images: false },
+                MainPageRequest { name: "Hindi Dubbed".into(), data: "category/hindi-dubbed".into(), horizontal_images: false },
+                MainPageRequest { name: "Punjabi".into(), data: "category/punjabi".into(), horizontal_images: false },
+                MainPageRequest { name: "South Indian".into(), data: "category/south-indian".into(), horizontal_images: false },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let data = req.data.trim();
         let is_home = data.is_empty() || data == "/" || req.name == "Home";
+        if is_home && page > 1 {
+            return Ok(HomePageResponse {
+                items: vec![HomePageList {
+                    name: if req.name.is_empty() { "Home".into() } else { req.name },
+                    list: vec![],
+                    is_horizontal_images: req.horizontal_images,
+                }],
+                has_next: false,
+            });
+        }
         let url = if is_home {
             format!("{MAIN_URL}/")
         } else {
@@ -58,18 +76,24 @@ impl Provider for Desicinemas {
         };
         let html = host::http_get(&url)?;
         let list = parse_list(&html);
+        let has_next = !is_home && !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Home".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: !is_home,
+            has_next,
         })
     }
 
-    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
-        let url = format!("{MAIN_URL}/?s={}", url_encode(query));
+    fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
+        let q = url_encode(query);
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/?s={q}")
+        } else {
+            format!("{MAIN_URL}/page/{page}/?s={q}")
+        };
         let html = host::http_get(&url)?;
         Ok(parse_list(&html))
     }

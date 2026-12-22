@@ -7,7 +7,7 @@ const NAME: &str = "Microtv";
 #[derive(Default)]
 pub struct Microtv;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("post-card"))
         .into_iter()
         .filter_map(|card| {
@@ -15,13 +15,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let title = select_first(card, "h3", None)?;
             let poster = select_first(card, "a img", Some("src"))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, default_type);
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -35,6 +39,33 @@ impl Provider for Microtv {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest Dramas".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "tv-shows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Indian Dramas".into(),
+                    data: "indian-dramas".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Pakistani Dramas".into(),
+                    data: "pakistani-dramas".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -50,8 +81,13 @@ impl Provider for Microtv {
         } else {
             format!("{base}?page={page}")
         };
+        let default_type = if path.contains("movie") {
+            "Movie"
+        } else {
+            "TvSeries"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         let has_next = html.contains("Next") || html.contains("»");
         Ok(HomePageResponse {
             items: vec![HomePageList {
@@ -61,7 +97,7 @@ impl Provider for Microtv {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -75,7 +111,7 @@ impl Provider for Microtv {
             format!("{MAIN_URL}/?search={q}&page={page}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "TvSeries"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -87,7 +123,7 @@ impl Provider for Microtv {
             .or_else(|| og_meta(&html, "og:image"))
             .map(|p| fix_url(MAIN_URL, &p));
         let year = extract_year(&title);
-        let tv_type = detect_tv_type(&title, url, &html, "TvSeries");
+        let tv_type = detect_tv_type(&title, url, "TvSeries");
 
         let mut episodes = Vec::new();
         for (idx, ep_block) in extract_blocks(&html, "a", Some("episode"))

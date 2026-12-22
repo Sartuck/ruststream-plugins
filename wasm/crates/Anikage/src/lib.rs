@@ -8,6 +8,14 @@ const NAME: &str = "Anikage";
 #[derive(Default)]
 pub struct Anikage;
 
+fn map_format(raw: Option<&str>) -> &'static str {
+    match raw.unwrap_or_default().to_ascii_uppercase().as_str() {
+        "MOVIE" => "AnimeMovie",
+        "OVA" => "OVA",
+        _ => "Anime",
+    }
+}
+
 fn parse_browse(json_str: &str) -> Vec<SearchResponse> {
     let Ok(val) = serde_json::from_str::<Value>(json_str) else {
         return vec![];
@@ -38,11 +46,16 @@ fn parse_browse(json_str: &str) -> Vec<SearchResponse> {
                 .or_else(|| item.get("image"))
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
+            let tv_type = map_format(
+                item.get("format")
+                    .or_else(|| item.get("type"))
+                    .and_then(|v| v.as_str()),
+            );
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/anime/{slug}"),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -58,22 +71,51 @@ impl Provider for Anikage {
             lang: "en".into(),
             supported_types: vec!["AnimeMovie".into(), "Anime".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "api/media/anime/browse?sort=trending&limit=25&adult=true".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "api/media/anime/browse?sort=popularity&limit=25&adult=true".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "api/media/anime/browse?sort=score&limit=25&adult=true".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest Updated".into(),
+                    data: "api/media/anime/browse?sort=updated&limit=25&adult=true".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime Movies".into(),
+                    data: "api/media/anime/browse?format=MOVIE&sort=popularity&limit=25&adult=true".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let endpoint = if req.data.is_empty() {
-            format!("{MAIN_URL}/api/media/anime/browse?sort=trending&limit=25&adult=true&page={page}")
+        let base = if req.data.is_empty() {
+            format!("{MAIN_URL}/api/media/anime/browse?sort=trending&limit=25&adult=true")
         } else {
-            format!("{MAIN_URL}/{}&page={page}", req.data.trim_start_matches('/'))
+            fix_url(MAIN_URL, &req.data)
         };
+        let sep = if base.contains('?') { '&' } else { '?' };
+        let endpoint = format!("{base}{sep}page={page}");
         let body = host::http_get(&endpoint)?;
         let list = parse_browse(&body);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -125,11 +167,17 @@ impl Provider for Anikage {
             }
         }
 
+        let tv_type = map_format(
+            info_val
+                .get("format")
+                .or_else(|| info_val.get("type"))
+                .and_then(|v| v.as_str()),
+        );
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

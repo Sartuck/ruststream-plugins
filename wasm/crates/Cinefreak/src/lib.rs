@@ -20,7 +20,7 @@ fn default_headers() -> HashMap<String, String> {
     h
 }
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut out = Vec::new();
     for a in extract_blocks(html, "a", None) {
         if !a.contains("<h3") {
@@ -34,7 +34,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
         let quality = select_first(a, "div.quality-badges span", None)
             .or_else(|| extract_quality(&title));
         let full_url = fix_url(MAIN_URL, &href);
-        let tv_type = detect_tv_type(&title, &full_url, a, "Movie");
+        let tv_type = detect_tv_type(&title, &full_url, default_type);
         let year = extract_year(&title);
         out.push(SearchResponse {
             name: title,
@@ -57,6 +57,14 @@ impl Provider for Cinefreak {
             lang: "bn".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Home".into(), data: "".into(), horizontal_images: false },
+                MainPageRequest { name: "Movies".into(), data: "movies".into(), horizontal_images: false },
+                MainPageRequest { name: "Web Series".into(), data: "series".into(), horizontal_images: false },
+                MainPageRequest { name: "Anime".into(), data: "category/anime".into(), horizontal_images: false },
+                MainPageRequest { name: "Bangla Movies".into(), data: "category/bangla".into(), horizontal_images: false },
+                MainPageRequest { name: "Hindi Dubbed".into(), data: "category/hindi-dubbed".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -73,15 +81,23 @@ impl Provider for Cinefreak {
         } else {
             format!("{MAIN_URL}/{data}/page/{page}/")
         };
+        let default_type = if data.contains("anime") {
+            "Anime"
+        } else if data.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_request("GET", &url, Some(default_headers()), None)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Home".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -116,13 +132,13 @@ impl Provider for Cinefreak {
                         .and_then(|v| v.as_str())
                         .filter(|s| !s.is_empty())
                         .map(str::to_string);
-                    let lower = title.to_ascii_lowercase();
-                    let is_series = lower.contains("season") || lower.contains("series");
+                    let item_url = format!("{MAIN_URL}/{slug}/");
+                    let tv_type = detect_tv_type(title, &item_url, "Movie");
                     out.push(SearchResponse {
                         name: title.into(),
-                        url: format!("{MAIN_URL}/{slug}/"),
+                        url: item_url,
                         api_name: NAME.into(),
-                        tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+                        tv_type,
                         poster_url: poster,
                         quality,
                         ..Default::default()
@@ -143,7 +159,7 @@ impl Provider for Cinefreak {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["cinecloud", "hubcdn", "neodrive"])

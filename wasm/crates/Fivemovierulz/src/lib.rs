@@ -7,7 +7,7 @@ const NAME: &str = "5movierulz";
 #[derive(Default)]
 pub struct Fivemovierulz;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("cont_display"))
         .into_iter()
         .filter_map(|card| {
@@ -21,13 +21,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&raw_title, &href, default_type);
+            let year = extract_year(&raw_title);
+            let quality = extract_quality(&raw_title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -39,8 +43,50 @@ impl Provider for Fivemovierulz {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "ta".into(),
-            supported_types: vec!["Movie".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "category/featured/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "category/bollywood-movies-free/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood-movies-2/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Telugu".into(),
+                    data: "category/telugu-movies/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tamil".into(),
+                    data: "category/tamil-movies/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Malayalam".into(),
+                    data: "category/malayalam-movies/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Kannada".into(),
+                    data: "category/kannada-movies/page/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series/page/".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -50,9 +96,18 @@ impl Provider for Fivemovierulz {
         } else {
             req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}{page}");
+        let url = if path.ends_with('/') {
+            format!("{MAIN_URL}/{path}{page}")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}")
+        };
+        let default_type = if path.contains("web-series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -61,7 +116,7 @@ impl Provider for Fivemovierulz {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -70,7 +125,7 @@ impl Provider for Fivemovierulz {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/search_movies?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -83,22 +138,33 @@ impl Provider for Fivemovierulz {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.synopsis-section p", None)
             .or_else(|| og_meta(&html, "og:description"));
+        let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = if tv_type != "Movie" {
+            extract_wp_series_episodes(&html, MAIN_URL, &[])
+        } else {
+            Vec::new()
+        };
+
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
-            ..Default::default()
+            });
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type,
+            plot,
+            poster_url: poster,
+            year,
+            episodes,
         })
     }
 

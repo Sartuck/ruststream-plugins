@@ -10,7 +10,7 @@ const NAME: &str = "Anizone";
 #[derive(Default)]
 pub struct Anizone;
 
-fn parse_livewire_items(json_str: &str) -> Vec<SearchResponse> {
+fn parse_livewire_items(json_str: &str, default_type: &str) -> Vec<SearchResponse> {
     let Ok(val) = serde_json::from_str::<Value>(json_str) else {
         return vec![];
     };
@@ -47,11 +47,25 @@ fn parse_livewire_items(json_str: &str) -> Vec<SearchResponse> {
                 .get("cover")
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
+            let type_str = item
+                .get("type")
+                .and_then(|v| v.as_str().map(str::to_string).or_else(|| v.as_i64().map(|n| n.to_string())))
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if type_str == "4" || type_str.contains("movie") {
+                "AnimeMovie"
+            } else if type_str == "6" || type_str.contains("ova") {
+                "OVA"
+            } else if type_str == "2" || type_str.contains("tv") {
+                "Anime"
+            } else {
+                default_type
+            };
             out.push(SearchResponse {
                 name: title.into(),
                 url: format!("{MAIN_URL}/anime/{slug}"),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: cover,
                 ..Default::default()
             });
@@ -60,7 +74,7 @@ fn parse_livewire_items(json_str: &str) -> Vec<SearchResponse> {
     out
 }
 
-fn livewire_query(updates: Value) -> Result<Vec<SearchResponse>, String> {
+fn livewire_query(updates: Value, default_type: &str) -> Result<Vec<SearchResponse>, String> {
     let init_html = host::http_get(&format!("{MAIN_URL}/anime"))?;
     let token = select_first(&init_html, "meta[name=csrf-token]", Some("content"))
         .or_else(|| select_first(&init_html, "script[data-csrf]", Some("data-csrf")))
@@ -96,7 +110,7 @@ fn livewire_query(updates: Value) -> Result<Vec<SearchResponse>, String> {
         Some(headers),
         Some(&payload.to_string()),
     )?;
-    Ok(parse_livewire_items(&resp))
+    Ok(parse_livewire_items(&resp, default_type))
 }
 
 impl Provider for Anizone {
@@ -105,23 +119,34 @@ impl Provider for Anizone {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Anime".into(), "AnimeMovie".into()],
+            supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "All Anime".into(), data: "0".into(), horizontal_images: false },
+                MainPageRequest { name: "Latest TV Series".into(), data: "2".into(), horizontal_images: false },
+                MainPageRequest { name: "Movies".into(), data: "4".into(), horizontal_images: false },
+                MainPageRequest { name: "OVA / Special".into(), data: "6".into(), horizontal_images: false },
+            ],
         }
     }
 
     fn get_main_page(&self, _page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let t = if req.data.is_empty() { "2" } else { req.data.as_str() };
+        let default_type = match t {
+            "4" => "AnimeMovie",
+            "6" => "OVA",
+            _ => "Anime",
+        };
         let list = livewire_query(serde_json::json!({
             "type": t,
             "search": ""
-        }))
+        }), default_type)
         .unwrap_or_default();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest TV Series".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })
@@ -131,7 +156,7 @@ impl Provider for Anizone {
         livewire_query(serde_json::json!({
             "search": query,
             "type": "0"
-        }))
+        }), "Anime")
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -143,26 +168,43 @@ impl Provider for Anizone {
         let plot = select_first(&html, ".sr-only + div", None)
             .or_else(|| og_meta(&html, "og:description"));
 
+        let base_trim = url.trim_end_matches('/');
         let mut episodes = Vec::new();
         for (idx, href) in select_all(&html, "a[href]", Some("href")).into_iter().enumerate() {
-            if !href.contains("/anime/") || href.trim_end_matches('/') == url.trim_end_matches('/') {
+            let full = fix_url(MAIN_URL, &href);
+            let full_trim = full.trim_end_matches('/');
+            if !full_trim.starts_with(base_trim) || full_trim == base_trim {
                 continue;
             }
-            let full = fix_url(MAIN_URL, &href);
+            let ep_num = full_trim
+                .rsplit('/')
+                .next()
+                .and_then(|s| s.parse::<u32>().ok())
+                .unwrap_or((idx + 1) as u32);
             episodes.push(Episode {
                 data: full,
-                name: Some(format!("Episode {}", idx + 1)),
+                name: Some(format!("Episode {ep_num}")),
                 season: Some(1),
-                episode: Some((idx + 1) as u32),
+                episode: Some(ep_num),
                 ..Default::default()
             });
         }
+        sort_and_dedup_episodes(&mut episodes);
+
+        let lower_html = html.to_ascii_lowercase();
+        let tv_type = if episodes.len() <= 1 && (lower_html.contains(">movie<") || title.to_ascii_lowercase().contains("movie")) {
+            "AnimeMovie"
+        } else if lower_html.contains(">ova<") {
+            "OVA"
+        } else {
+            "Anime"
+        };
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

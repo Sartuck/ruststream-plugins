@@ -7,7 +7,7 @@ const NAME: &str = "MovieNestBD";
 #[derive(Default)]
 pub struct MovieNestBD;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "a", Some("movie-card"))
         .into_iter()
         .filter_map(|card| {
@@ -17,7 +17,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -41,18 +41,57 @@ impl Provider for MovieNestBD {
             lang: "bn".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "tv-shows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "anime".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "category/bollywood".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "South Indian".into(),
+                    data: "category/south-indian".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "movies" } else { req.data.as_str() };
+        let data = if req.data.is_empty() { "movies" } else { req.data.trim_matches('/') };
         let url = format!("{MAIN_URL}/{data}/?page={page}");
+        let default_type = if data.contains("tv") || data.contains("series") {
+            "TvSeries"
+        } else if data.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Movies".into() } else { req.name },
-                list: parse_cards(&html),
-                is_horizontal_images: false,
+                list: parse_cards(&html, default_type),
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -61,7 +100,7 @@ impl Provider for MovieNestBD {
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/search?q={}&page={page}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -72,9 +111,9 @@ impl Provider for MovieNestBD {
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let mut tv_type = detect_tv_type(&title, url, "Movie");
 
-        let mut episodes = if tv_type != "Movie" {
+        let mut episodes = if tv_type != "Movie" || html.contains("episode") {
             let mut eps = Vec::new();
             for (idx, href) in select_all(&html, "a[href*=\"episode\"], a[href*=\"/watch/\"]", Some("href"))
                 .into_iter()
@@ -94,7 +133,7 @@ impl Provider for MovieNestBD {
                     });
                 }
             }
-            if eps.is_empty() {
+            if eps.is_empty() && tv_type != "Movie" {
                 extract_wp_series_episodes(&html, MAIN_URL, &[])
             } else {
                 sort_and_dedup_episodes(&mut eps);
@@ -103,6 +142,10 @@ impl Provider for MovieNestBD {
         } else {
             Vec::new()
         };
+
+        if episodes.len() > 1 && tv_type == "Movie" {
+            tv_type = "TvSeries".into();
+        }
 
         if episodes.is_empty() {
             episodes.push(Episode {

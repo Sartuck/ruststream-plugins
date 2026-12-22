@@ -17,11 +17,21 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "div.bsx > a img", Some("data-src"))
                 .or_else(|| select_first(card, "div.bsx > a img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let typez = select_first(card, "div.typez", None)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if typez.contains("movie") {
+                "Movie"
+            } else if typez.contains("ova") {
+                "OVA"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -43,8 +53,35 @@ impl Provider for Animekhor {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "zh".into(),
-            supported_types: vec!["Anime".into()],
+            supported_types: vec!["Anime".into(), "Movie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Ongoing".into(),
+                    data: "anime/?status=ongoing&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest Update".into(),
+                    data: "anime/?status=&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "anime/?status=&type=&order=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Completed".into(),
+                    data: "anime/?status=completed&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "anime/?status=&type=movie&order=update".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -52,16 +89,17 @@ impl Provider for Animekhor {
         let path = if req.data.is_empty() {
             "anime/?status=ongoing&type=&order=update"
         } else {
-            req.data.as_str()
+            req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}&page={page}");
+        let sep = if path.contains('?') { '&' } else { '?' };
+        let url = format!("{MAIN_URL}/{path}{sep}page={page}");
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Ongoing".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

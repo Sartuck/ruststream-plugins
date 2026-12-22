@@ -23,7 +23,7 @@ fn parse_grid(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, card, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, "Movie");
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -52,6 +52,28 @@ impl Provider for XDMovies {
             lang: "en".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "HomePage".into(),
+                    data: "Homepage".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Series".into(),
+                    data: "series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -72,7 +94,7 @@ impl Provider for XDMovies {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -112,13 +134,34 @@ impl Provider for XDMovies {
                     .or_else(|| item.get("image"))
                     .and_then(|v| v.as_str())
                     .map(|p| fix_url(MAIN_URL, p));
+                let full_url = fix_url(MAIN_URL, raw_url);
+                let api_type = item
+                    .get("type")
+                    .or_else(|| item.get("media_type"))
+                    .or_else(|| item.get("category"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let default_type = if api_type.eq_ignore_ascii_case("anime") {
+                    "Anime"
+                } else if api_type.eq_ignore_ascii_case("tv")
+                    || api_type.eq_ignore_ascii_case("series")
+                    || api_type.eq_ignore_ascii_case("tvseries")
+                {
+                    "TvSeries"
+                } else {
+                    "Movie"
+                };
+                let tv_type = detect_tv_type(&title, &full_url, default_type);
+                let year = extract_year(&title);
+                let quality = extract_quality(&title);
                 Some(SearchResponse {
                     name: title,
-                    url: fix_url(MAIN_URL, raw_url),
+                    url: full_url,
                     api_name: NAME.into(),
-                    tv_type: "Movie".into(),
+                    tv_type,
                     poster_url: poster,
-                    ..Default::default()
+                    quality,
+                    year,
                 })
             })
             .collect())
@@ -134,7 +177,7 @@ impl Provider for XDMovies {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["hubcdn"])

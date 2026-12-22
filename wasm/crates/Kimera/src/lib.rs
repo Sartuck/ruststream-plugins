@@ -80,6 +80,33 @@ impl Provider for Kimera {
                 "AsianDrama".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Últimos agregados".into(),
+                    data: "sort=added".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Películas".into(),
+                    data: "type=movie".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Series".into(),
+                    data: "type=series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "type=anime".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Doramas".into(),
+                    data: "type=drama".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -92,7 +119,7 @@ impl Provider for Kimera {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Últimos agregados".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -161,7 +188,20 @@ impl Provider for Kimera {
                 }
             }
         }
-        let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
+        let kind = info.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        let tv_type = match kind {
+            "movie" => "Movie",
+            "anime" => "Anime",
+            "drama" => "AsianDrama",
+            "series" | "tv" => "TvSeries",
+            _ => {
+                if episodes.is_empty() {
+                    "Movie"
+                } else {
+                    "TvSeries"
+                }
+            }
+        };
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),

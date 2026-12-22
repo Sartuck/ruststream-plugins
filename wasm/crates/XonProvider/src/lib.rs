@@ -16,11 +16,24 @@ fn show_to_search(show: &Value) -> Option<SearchResponse> {
         .or_else(|| show.get("image"))
         .and_then(|v| v.as_str())
         .map(str::to_string);
+    let api_type = show
+        .get("type")
+        .or_else(|| show.get("category"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let default_type = if api_type.to_ascii_lowercase().contains("movie") {
+        "Movie"
+    } else if api_type.to_ascii_lowercase().contains("cartoon") {
+        "Cartoon"
+    } else {
+        "TvSeries"
+    };
+    let tv_type = detect_tv_type(&title, "", default_type);
     Some(SearchResponse {
         name: title,
         url: format!("{MAIN_URL}/nzgetshows.php?show_id={id}"),
         api_name: NAME.into(),
-        tv_type: "TvSeries".into(),
+        tv_type,
         poster_url: poster,
         ..Default::default()
     })
@@ -34,6 +47,33 @@ impl Provider for XonProvider {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending Shows".into(),
+                    data: "all".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hindi".into(),
+                    data: "hindi".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tamil".into(),
+                    data: "tamil".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Telugu".into(),
+                    data: "telugu".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "English".into(),
+                    data: "english".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -85,7 +125,7 @@ impl Provider for XonProvider {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })
@@ -176,19 +216,26 @@ impl Provider for XonProvider {
                         .get("episode_number")
                         .and_then(|v| v.as_u64())
                         .unwrap_or((idx + 1) as u64) as u32;
+                    let s_num = ep
+                        .get("season_number")
+                        .or_else(|| ep.get("season"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(1) as u32;
                     let ep_name = ep.get("name").and_then(|v| v.as_str()).map(str::to_string);
                     episodes.push(Episode {
                         data: media_url.into(),
                         name: ep_name,
-                        season: Some(1),
+                        season: Some(s_num),
                         episode: Some(ep_num),
                         ..Default::default()
                     });
                 }
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
 
-        if episodes.is_empty() {
+        let is_movie_fallback = episodes.is_empty();
+        if is_movie_fallback {
             if let Some(movies) = shows_val.get("movies").and_then(|v| v.as_array()) {
                 for m in movies {
                     if m.get("show_id").and_then(|v| v.as_u64()) == Some(show_id) {
@@ -210,17 +257,17 @@ impl Provider for XonProvider {
             }
         }
 
-        let tv_type = if episodes.len() <= 1 {
-            "Movie"
+        let tv_type = if is_movie_fallback {
+            "Movie".to_string()
         } else {
-            "TvSeries"
+            detect_tv_type(&title, url, "TvSeries")
         };
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type,
             plot,
             poster_url: poster,
             episodes,

@@ -36,21 +36,56 @@ impl Provider for StreamPlay {
             lang: "en".into(),
             supported_types: vec!["AsianDrama".into(), "TvSeries".into(), "Anime".into(), "Movie".into(), "Cartoon".into(), "AnimeMovie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Popular Movies".into(),
+                    data: "catalog/movie/top".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Series".into(),
+                    data: "catalog/series/top".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated Movies".into(),
+                    data: "catalog/movie/imdbRating".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated Series".into(),
+                    data: "catalog/series/imdbRating".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let skip = (page.saturating_sub(1)) * 20;
-        let kind = if req.data.contains("series") { "series" } else { "movie" };
-        let url = format!("{MAIN_URL}/catalog/{kind}/top/skip={skip}.json");
+        let catalog_path = if req.data.is_empty() {
+            "catalog/movie/top".to_string()
+        } else if req.data.starts_with("catalog/") {
+            req.data.trim_matches('/').to_string()
+        } else if req.data.contains('/') {
+            format!("catalog/{}", req.data.trim_matches('/'))
+        } else if req.data.contains("series") {
+            "catalog/series/top".to_string()
+        } else {
+            "catalog/movie/top".to_string()
+        };
+        let kind = if catalog_path.contains("/series/") { "series" } else { "movie" };
+        let url = format!("{MAIN_URL}/{catalog_path}/skip={skip}.json");
         let body = host::http_get(&url)?;
+        let list = parse_metas(&body, kind);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: if req.name.is_empty() { "Trending".into() } else { req.name },
-                list: parse_metas(&body, kind),
-                is_horizontal_images: false,
+                name: if req.name.is_empty() { "Popular Movies".into() } else { req.name },
+                list,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -91,15 +126,16 @@ impl Provider for StreamPlay {
                 });
             }
         }
-        let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
+        let tv_type = if !episodes.is_empty() || kind == "series" { "TvSeries" } else { "Movie" };
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: format!("{kind}|{id}|{title}|{year}|1|1"),
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
         Ok(LoadResponse {
             name: title,

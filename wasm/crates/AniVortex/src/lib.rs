@@ -18,6 +18,24 @@ fn api_get(url: &str) -> Result<Value, String> {
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
+fn map_content_type(ct: &str, fallback: &str) -> &'static str {
+    match ct.to_ascii_lowercase().as_str() {
+        "anime_movie" | "animemovie" => "AnimeMovie",
+        "anime" | "anime_series" => "Anime",
+        "ova" => "OVA",
+        "cartoon" => "Cartoon",
+        "movie" => "Movie",
+        "series" | "tv" | "tv_series" | "tvseries" => "TvSeries",
+        _ => match fallback {
+            "Movie" => "Movie",
+            "Anime" => "Anime",
+            "AnimeMovie" => "AnimeMovie",
+            "Cartoon" => "Cartoon",
+            _ => "TvSeries",
+        },
+    }
+}
+
 fn parse_items(arr: &[Value]) -> Vec<SearchResponse> {
     arr.iter()
         .filter_map(|item| {
@@ -31,13 +49,12 @@ fn parse_items(arr: &[Value]) -> Vec<SearchResponse> {
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
             let year = item.get("releaseYear").and_then(|v| v.as_i64()).map(|y| y as i32);
-            let ct = item.get("contentType").and_then(|v| v.as_str()).unwrap_or("");
-            let tv_type = match ct {
-                "anime_movie" => "AnimeMovie",
-                "anime" => "Anime",
-                "movie" => "Movie",
-                _ => "TvSeries",
-            };
+            let ct = item
+                .get("contentType")
+                .or_else(|| item.get("type"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let tv_type = map_content_type(ct, "TvSeries");
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/api/v1/titles/{id}"),
@@ -79,6 +96,14 @@ impl Provider for AniVortex {
                 "Cartoon".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Movies & Series".into(), data: "home:movie_series".into(), horizontal_images: false },
+                MainPageRequest { name: "Anime".into(), data: "home:anime".into(), horizontal_images: false },
+                MainPageRequest { name: "Netflix".into(), data: "ott:netflix".into(), horizontal_images: false },
+                MainPageRequest { name: "Prime Video".into(), data: "ott:prime-video".into(), horizontal_images: false },
+                MainPageRequest { name: "Disney+ Hotstar".into(), data: "ott:disney-plus".into(), horizontal_images: false },
+                MainPageRequest { name: "Explore".into(), data: "explore".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -89,6 +114,12 @@ impl Provider for AniVortex {
             req.data.as_str()
         };
         if let Some(catalog) = data.strip_prefix("home:") {
+            if page > 1 {
+                return Ok(HomePageResponse {
+                    items: vec![],
+                    has_next: false,
+                });
+            }
             let val = api_get(&format!("{MAIN_URL}/api/v1/catalog/home?catalog={catalog}"))?;
             let mut items = Vec::new();
             if let Some(sections) = val.get("sections").and_then(|v| v.as_array()) {
@@ -112,7 +143,7 @@ impl Provider for AniVortex {
                         items.push(HomePageList {
                             name: sec_title,
                             list,
-                            is_horizontal_images: is_hero,
+                            is_horizontal_images: req.horizontal_images || is_hero,
                         });
                     }
                 }
@@ -148,7 +179,7 @@ impl Provider for AniVortex {
                     req.name
                 },
                 list: arr,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -214,7 +245,7 @@ impl Provider for AniVortex {
             }
         }
 
-        let tv_type = if episodes.is_empty() {
+        let fallback_type = if episodes.is_empty() {
             if let Some(streams) = val.get("streams") {
                 episodes.push(Episode {
                     data: streams.to_string(),
@@ -228,6 +259,12 @@ impl Provider for AniVortex {
         } else {
             "TvSeries"
         };
+        let ct = val
+            .get("contentType")
+            .or_else(|| val.get("type"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let tv_type = map_content_type(ct, fallback_type);
 
         Ok(LoadResponse {
             name: title,

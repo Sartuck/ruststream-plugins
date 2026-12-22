@@ -7,7 +7,7 @@ const NAME: &str = "Chikianimation";
 #[derive(Default)]
 pub struct Chikianimation;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", Some("bs"))
         .into_iter()
         .filter_map(|card| {
@@ -19,11 +19,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let typez = select_first(card, ".typez", None).unwrap_or_default().to_ascii_lowercase();
+            let tv_type = if typez.contains("movie") || title.to_ascii_lowercase().contains("movie") {
+                "Movie"
+            } else {
+                default_type
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -51,6 +57,13 @@ impl Provider for Chikianimation {
             lang: "zh".into(),
             supported_types: vec!["Anime".into(), "Movie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Recently Updated".into(), data: "anime/?status=&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Popular".into(), data: "anime/?status=&type=&order=popular".into(), horizontal_images: false },
+                MainPageRequest { name: "Ongoing".into(), data: "anime/?status=ongoing&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Completed".into(), data: "anime/?status=completed&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Movies".into(), data: "anime/?status=&type=movie&order=update".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -60,15 +73,22 @@ impl Provider for Chikianimation {
         } else {
             req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{data}&page={page}");
+        let url = if data.contains('?') {
+            format!("{MAIN_URL}/{data}&page={page}")
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{}", data.trim_end_matches('/'))
+        } else {
+            format!("{MAIN_URL}/{}/page/{page}/", data.trim_end_matches('/'))
+        };
+        let default_type = if data.contains("type=movie") { "Movie" } else { "Anime" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Recently Updated".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -77,7 +97,7 @@ impl Provider for Chikianimation {
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/page/{page}/?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -114,7 +134,8 @@ impl Provider for Chikianimation {
         }
         episodes.reverse();
 
-        let is_movie = episodes.is_empty();
+        let spe_text = select_first(&html, ".spe", None).unwrap_or_default().to_ascii_lowercase();
+        let is_movie = episodes.is_empty() || spe_text.contains("type: movie");
         if is_movie {
             episodes.push(Episode {
                 data: url.into(),

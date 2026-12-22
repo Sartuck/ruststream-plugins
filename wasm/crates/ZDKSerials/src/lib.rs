@@ -34,11 +34,47 @@ impl Provider for ZdkSerials {
             lang: "hi".into(),
             supported_types: vec!["TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest Episodes".into(),
+                    data: "hindi/latest-episodes".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Star Plus".into(),
+                    data: "hindi/star-plus".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Colors TV".into(),
+                    data: "hindi/colors-tv".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Zee TV".into(),
+                    data: "hindi/zee-tv".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Sony TV".into(),
+                    data: "hindi/sony-tv".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "SAB TV".into(),
+                    data: "hindi/sab-tv".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "hindi/latest-episodes" } else { req.data.as_str() };
+        let data = if req.data.is_empty() {
+            "hindi/latest-episodes"
+        } else {
+            req.data.trim_matches('/')
+        };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{data}/")
         } else {
@@ -50,7 +86,7 @@ impl Provider for ZdkSerials {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest Episodes".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -70,16 +106,17 @@ impl Provider for ZdkSerials {
         for (idx, ep) in extract_blocks(&html, "a", Some("zdk-ep")).into_iter().enumerate() {
             let Some(href) = select_first(ep, ".", Some("href")) else { continue };
             let ep_name = select_first(ep, ".zdk-ep-info .n", None);
-            let ep_thumb = select_first(ep, "img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
-            let _ = ep_thumb;
+            let full = fix_url(MAIN_URL, &href);
+            let (s, e) = parse_season_episode(&format!("{} {full}", ep_name.as_deref().unwrap_or("")));
             episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
+                data: full,
                 name: ep_name,
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
+                season: Some(s.unwrap_or(1)),
+                episode: Some(e.unwrap_or((idx + 1) as u32)),
                 ..Default::default()
             });
         }
+        sort_and_dedup_episodes(&mut episodes);
         Ok(LoadResponse {
             name: title,
             url: url.into(),

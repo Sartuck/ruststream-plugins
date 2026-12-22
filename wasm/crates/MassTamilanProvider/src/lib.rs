@@ -43,11 +43,38 @@ impl Provider for MassTamilanProvider {
             lang: "ta".into(),
             supported_types: vec!["Music".into(), "Movie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest Updates".into(),
+                    data: "latest-updates".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tamil Songs".into(),
+                    data: "tamil-songs".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Telugu Songs".into(),
+                    data: "telugu-songs".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hindi Songs".into(),
+                    data: "hindi-songs".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Malayalam Songs".into(),
+                    data: "malayalam-songs".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = if req.data.is_empty() { "latest-updates" } else { req.data.trim_start_matches('/') };
+        let path = if req.data.is_empty() { "latest-updates" } else { req.data.trim_matches('/') };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{path}")
         } else {
@@ -59,7 +86,7 @@ impl Provider for MassTamilanProvider {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest Updates".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -112,7 +139,7 @@ impl Provider for MassTamilanProvider {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "TvSeries".into(),
+            tv_type: "Music".into(),
             plot,
             poster_url: poster,
             year,

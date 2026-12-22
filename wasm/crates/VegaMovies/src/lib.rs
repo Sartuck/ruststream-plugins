@@ -24,7 +24,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, card, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, "Movie");
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -53,14 +53,57 @@ impl Provider for VegaMovies {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Home".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "category/bollywood-movies/page/%d/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood-movies/page/%d/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series/page/%d/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Dual Audio".into(),
+                    data: "category/dual-audio-movies/page/%d/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime/page/%d/".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let path = if req.data.is_empty() {
-            format!("/page/{page}/")
-        } else {
+            if page <= 1 {
+                "/".to_string()
+            } else {
+                format!("/page/{page}/")
+            }
+        } else if req.data.contains("%d") {
             req.data.replace("%d", &page.to_string())
+        } else {
+            let trimmed = req.data.trim_matches('/');
+            if page <= 1 {
+                format!("/{trimmed}/")
+            } else {
+                format!("/{trimmed}/page/{page}/")
+            }
         };
         let url = fix_url(MAIN_URL, &path);
         let html = host::http_get(&url)?;
@@ -73,7 +116,7 @@ impl Provider for VegaMovies {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -100,7 +143,7 @@ impl Provider for VegaMovies {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["vcloud", "gdirect", "fastdl"])

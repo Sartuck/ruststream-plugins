@@ -69,6 +69,43 @@ impl Provider for Gotaku {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending This Week".into(),
+                    data: "sort=trending_week".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "sort=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Recently Updated".into(),
+                    data: "sort=latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "sort=rating".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "format=MOVIE".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Action".into(),
+                    data: "genre=Action".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Romance".into(),
+                    data: "genre=Romance".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -90,7 +127,7 @@ impl Provider for Gotaku {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })

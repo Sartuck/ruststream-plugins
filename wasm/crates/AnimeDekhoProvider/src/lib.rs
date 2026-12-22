@@ -17,11 +17,20 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "div.dgt-card__poster img", Some("src")))
                 .filter(|s| !s.contains("data:image"))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let card_low = card.to_ascii_lowercase();
+            let href_low = href.to_ascii_lowercase();
+            let tv_type = if href_low.contains("/movie") || card_low.contains("movie") {
+                "AnimeMovie"
+            } else if href_low.contains("/cartoon") || card_low.contains("cartoon") {
+                "Cartoon"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: fix_url(MAIN_URL, &href),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -43,14 +52,43 @@ impl Provider for AnimeDekhoProvider {
                 "TvSeries".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recently Added".into(),
+                    data: "/browse/?sort=latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "/browse/?type=anime&sort=latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Cartoon".into(),
+                    data: "/browse/?type=cartoon&sort=latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "/browse/?type=movie&sort=latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "/browse/?sort=popular".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let data = if req.data.is_empty() {
-            "/browse/?sort=latest"
+            "/browse/?sort=latest".to_string()
+        } else if req.data.starts_with('/') {
+            req.data
         } else {
-            req.data.as_str()
+            format!("/{}", req.data)
         };
         let url = if data.contains("/browse/?") {
             if page <= 1 {
@@ -61,7 +99,7 @@ impl Provider for AnimeDekhoProvider {
         } else if page <= 1 {
             format!("{MAIN_URL}{data}")
         } else {
-            format!("{MAIN_URL}{data}page/{page}/")
+            format!("{MAIN_URL}{}page/{page}/", if data.ends_with('/') { data } else { format!("{data}/") })
         };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
@@ -74,7 +112,7 @@ impl Provider for AnimeDekhoProvider {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -123,7 +161,7 @@ impl Provider for AnimeDekhoProvider {
             });
             "Movie".into()
         } else {
-            detect_tv_type(&title, url, &html, "Anime")
+            detect_tv_type(&title, url, "Anime")
         };
 
         Ok(LoadResponse {

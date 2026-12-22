@@ -10,7 +10,7 @@ const NAME: &str = "Dudefilms";
 #[derive(Default)]
 pub struct Dudefilms;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("simple-grid-grid-post"))
         .into_iter()
         .filter_map(|card| {
@@ -19,11 +19,12 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, default_type);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -53,6 +54,14 @@ impl Provider for Dudefilms {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "HomePage".into(), data: "".into(), horizontal_images: false },
+                MainPageRequest { name: "Bollywood".into(), data: "category/bollywood".into(), horizontal_images: false },
+                MainPageRequest { name: "Hollywood".into(), data: "category/hollywood".into(), horizontal_images: false },
+                MainPageRequest { name: "South Indian".into(), data: "category/south-indian".into(), horizontal_images: false },
+                MainPageRequest { name: "Web Series".into(), data: "category/web-series".into(), horizontal_images: false },
+                MainPageRequest { name: "Dual Audio".into(), data: "category/dual-audio".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -69,8 +78,14 @@ impl Provider for Dudefilms {
         } else {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
+        let default_type = if path.contains("web-series") || path.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -79,9 +94,9 @@ impl Provider for Dudefilms {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -93,7 +108,7 @@ impl Provider for Dudefilms {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {

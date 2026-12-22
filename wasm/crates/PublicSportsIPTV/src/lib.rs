@@ -1,4 +1,3 @@
-use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::{json, Value};
 
@@ -67,10 +66,22 @@ impl Provider for PublicSportsIPTV {
             lang: "en".into(),
             supported_types: vec!["Live".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Live Matches".into(),
+                    data: "live".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Upcoming & Other Matches".into(),
+                    data: "upcoming".into(),
+                    horizontal_images: true,
+                },
+            ],
         }
     }
 
-    fn get_main_page(&self, _page: u32, _req: MainPageRequest) -> Result<HomePageResponse, String> {
+    fn get_main_page(&self, _page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let matches = fetch_matches()?;
         let mut live = Vec::new();
         let mut upcoming = Vec::new();
@@ -87,21 +98,36 @@ impl Provider for PublicSportsIPTV {
                 upcoming.push(item);
             }
         }
-        let mut items = Vec::new();
-        if !live.is_empty() {
-            items.push(HomePageList {
-                name: "Live Matches".into(),
+        let items = match req.data.as_str() {
+            "live" => vec![HomePageList {
+                name: if req.name.is_empty() { "Live Matches".into() } else { req.name },
                 list: live,
-                is_horizontal_images: true,
-            });
-        }
-        if !upcoming.is_empty() {
-            items.push(HomePageList {
-                name: "Upcoming & Other Matches".into(),
+                is_horizontal_images: req.horizontal_images,
+            }],
+            "upcoming" => vec![HomePageList {
+                name: if req.name.is_empty() { "Upcoming & Other Matches".into() } else { req.name },
                 list: upcoming,
-                is_horizontal_images: true,
-            });
-        }
+                is_horizontal_images: req.horizontal_images,
+            }],
+            _ => {
+                let mut all = Vec::new();
+                if !live.is_empty() {
+                    all.push(HomePageList {
+                        name: if req.name.is_empty() { "Live Matches".into() } else { req.name.clone() },
+                        list: live,
+                        is_horizontal_images: true,
+                    });
+                }
+                if !upcoming.is_empty() {
+                    all.push(HomePageList {
+                        name: "Upcoming & Other Matches".into(),
+                        list: upcoming,
+                        is_horizontal_images: true,
+                    });
+                }
+                all
+            }
+        };
         Ok(HomePageResponse {
             items,
             has_next: false,

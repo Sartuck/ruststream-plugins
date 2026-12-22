@@ -7,7 +7,7 @@ const NAME: &str = "Tamilblasters";
 #[derive(Default)]
 pub struct Tamilblasters;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut cards = extract_blocks(html, "article", Some("post-card"));
     if cards.is_empty() {
         cards = extract_blocks(html, "div", Some("article-content-col"));
@@ -27,13 +27,18 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("data-lazy-src")))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let full_url = fix_url(MAIN_URL, &href);
+            let tv_type = detect_tv_type(&title, &full_url, default_type);
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
-                url: fix_url(MAIN_URL, &href),
+                url: full_url,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -87,17 +92,62 @@ impl Provider for Tamilblasters {
             lang: "ta".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tamil Movies".into(),
+                    data: "category/tamil-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tamil Dubbed".into(),
+                    data: "category/tamil-dubbed-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Malayalam".into(),
+                    data: "category/malayalam-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Telugu".into(),
+                    data: "category/telugu-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hindi".into(),
+                    data: "category/hindi-movies".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let url = if page <= 1 {
-            MAIN_URL.to_string()
+        let path = req.data.trim_matches('/');
+        let url = if path.is_empty() {
+            if page <= 1 {
+                MAIN_URL.to_string()
+            } else {
+                format!("{MAIN_URL}/page/{page}/")
+            }
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
         } else {
-            format!("{MAIN_URL}/page/{page}")
+            format!("{MAIN_URL}/{path}/page/{page}/")
         };
+        let default_type = if path.contains("series") { "TvSeries" } else { "Movie" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -106,7 +156,7 @@ impl Provider for Tamilblasters {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -116,7 +166,7 @@ impl Provider for Tamilblasters {
         let encoded = url_encode(query.trim()).replace('+', "%20");
         let url = format!("{MAIN_URL}/search/{encoded}/");
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -131,7 +181,7 @@ impl Provider for Tamilblasters {
         let plot = og_meta(&html, "og:description")
             .or_else(|| select_first(&html, "div.entry-content p, article p", None));
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &[])

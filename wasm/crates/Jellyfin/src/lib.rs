@@ -78,6 +78,11 @@ impl Provider for Jellyfin {
                 "Cartoon".into(),
             ],
             has_main_page: true,
+            main_pages: vec![MainPageRequest {
+                name: "Library".into(),
+                data: "".into(),
+                horizontal_images: false,
+            }],
         }
     }
 
@@ -109,7 +114,7 @@ impl Provider for Jellyfin {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })

@@ -44,17 +44,35 @@ fn parse_tmdb_results(json_str: &str) -> Vec<SearchResponse> {
                 .get("poster_path")
                 .and_then(|v| v.as_str())
                 .map(|p| format!("{TMDB_IMG}{p}"));
-            let tv_type = if media_type == "tv" {
+            let is_anime = item
+                .get("original_language")
+                .and_then(|v| v.as_str())
+                == Some("ja")
+                && item
+                    .get("genre_ids")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| arr.iter().any(|g| g.as_u64() == Some(16)))
+                    .unwrap_or(false);
+            let tv_type = if is_anime {
+                "Anime"
+            } else if media_type == "tv" {
                 "TvSeries"
             } else {
                 "Movie"
             };
+            let year = item
+                .get("release_date")
+                .or_else(|| item.get("first_air_date"))
+                .and_then(|v| v.as_str())
+                .and_then(|d| d.get(..4))
+                .and_then(|y| y.parse::<i32>().ok());
             Some(SearchResponse {
                 name: title,
                 url: format!("{TMDB_API}/{media_type}/{id}?api_key={TMDB_KEY}&append_to_response=external_ids"),
                 api_name: NAME.into(),
                 tv_type: tv_type.into(),
                 poster_url: poster,
+                year,
                 ..Default::default()
             })
         })
@@ -75,13 +93,12 @@ fn parse_streams(json_str: &str, source_name: &str) -> Vec<ExtractorLink> {
                 .or_else(|| s.get("name"))
                 .and_then(|v| v.as_str())
                 .unwrap_or("Torrent");
-            let url = if let Some(u) = s.get("url").and_then(|v| v.as_str()) {
-                u.to_string()
-            } else if let Some(hash) = s.get("infoHash").and_then(|v| v.as_str()) {
-                format!("magnet:?xt=urn:btih:{hash}&dn={}", url_encode(title))
-            } else {
-                return None;
-            };
+            // The host rejects magnet links, so infoHash-only streams are skipped.
+            let url = s
+                .get("url")
+                .and_then(|v| v.as_str())
+                .filter(|u| !u.starts_with("magnet:"))?
+                .to_string();
             let first_line = title.lines().next().unwrap_or(title).to_string();
             let quality = if title.contains("2160") || title.contains("4K") || title.contains("4k") {
                 2160
@@ -118,6 +135,38 @@ impl Provider for TorraStream {
                 "Torrent".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "trending/all/day".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Movies".into(),
+                    data: "movie/popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated Movies".into(),
+                    data: "movie/top_rated".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular TV Shows".into(),
+                    data: "tv/popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated TV Shows".into(),
+                    data: "tv/top_rated".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "discover/tv?with_genres=16&with_original_language=ja".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -127,7 +176,9 @@ impl Provider for TorraStream {
         } else if req.data.starts_with("http") {
             req.data.clone()
         } else {
-            format!("{TMDB_API}/{}?api_key={TMDB_KEY}", req.data.trim_start_matches('/'))
+            let trimmed = req.data.trim_start_matches('/');
+            let sep = if trimmed.contains('?') { '&' } else { '?' };
+            format!("{TMDB_API}/{trimmed}{sep}api_key={TMDB_KEY}")
         };
         let sep = if base.contains('?') { '&' } else { '?' };
         let url = format!("{base}{sep}page={page}");
@@ -141,7 +192,7 @@ impl Provider for TorraStream {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -184,7 +235,6 @@ impl Provider for TorraStream {
 
         let mut episodes = Vec::new();
         if is_tv && !imdb_id.is_empty() {
-            let tmdb_id = val.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
             if let Some(seasons) = val.get("seasons").and_then(|v| v.as_array()) {
                 for s in seasons {
                     let s_num = s.get("season_number").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
@@ -192,25 +242,6 @@ impl Provider for TorraStream {
                         continue;
                     }
                     let ep_count = s.get("episode_count").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-                    let s_url = format!("{TMDB_API}/tv/{tmdb_id}/season/{s_num}?api_key={TMDB_KEY}");
-                    if let Ok(s_body) = host::http_get(&s_url) {
-                        if let Ok(s_val) = serde_json::from_str::<Value>(&s_body) {
-                            if let Some(eps) = s_val.get("episodes").and_then(|v| v.as_array()) {
-                                for ep in eps {
-                                    let e_num = ep.get("episode_number").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
-                                    let e_name = ep.get("name").and_then(|v| v.as_str()).map(str::to_string);
-                                    episodes.push(Episode {
-                                        data: format!("series|{imdb_id}:{s_num}:{e_num}"),
-                                        name: e_name,
-                                        season: Some(s_num),
-                                        episode: Some(e_num),
-                                        ..Default::default()
-                                    });
-                                }
-                                continue;
-                            }
-                        }
-                    }
                     for e_num in 1..=ep_count {
                         episodes.push(Episode {
                             data: format!("series|{imdb_id}:{s_num}:{e_num}"),
@@ -224,7 +255,25 @@ impl Provider for TorraStream {
             }
         }
 
-        let tv_type = if is_tv { "TvSeries" } else { "Movie" };
+        let year = val
+            .get("release_date")
+            .or_else(|| val.get("first_air_date"))
+            .and_then(|v| v.as_str())
+            .and_then(|d| d.get(..4))
+            .and_then(|y| y.parse::<i32>().ok());
+        let is_anime = val.get("original_language").and_then(|v| v.as_str()) == Some("ja")
+            && val
+                .get("genres")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().any(|g| g.get("id").and_then(|id| id.as_u64()) == Some(16)))
+                .unwrap_or(false);
+        let tv_type = if is_anime {
+            "Anime"
+        } else if is_tv {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         if episodes.is_empty() && !imdb_id.is_empty() {
             episodes.push(Episode {
                 data: format!("movie|{imdb_id}"),
@@ -242,8 +291,8 @@ impl Provider for TorraStream {
             tv_type: tv_type.into(),
             plot,
             poster_url: poster,
+            year,
             episodes,
-            ..Default::default()
         })
     }
 

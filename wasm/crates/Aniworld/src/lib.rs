@@ -43,11 +43,19 @@ fn parse_cards(html: &str, block_sel: &str) -> Vec<SearchResponse> {
         let poster = select_first(card, "img", Some("data-src"))
             .or_else(|| select_first(card, "img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
+        let lower = format!("{title} {card}").to_ascii_lowercase();
+        let tv_type = if lower.contains("ova") {
+            "OVA"
+        } else if lower.contains("movie") || lower.contains("film") {
+            "AnimeMovie"
+        } else {
+            "Anime"
+        };
         out.push(SearchResponse {
             name: title,
             url: href,
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             poster_url: poster,
             ..Default::default()
         });
@@ -74,6 +82,16 @@ impl Provider for Aniworld {
                 "TvSeries".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Beliebte Animes".into(), data: "beliebte-animes".into(), horizontal_images: false },
+                MainPageRequest { name: "Neu".into(), data: "neu".into(), horizontal_images: false },
+                MainPageRequest { name: "Action".into(), data: "genre/action".into(), horizontal_images: false },
+                MainPageRequest { name: "Abenteuer".into(), data: "genre/abenteuer".into(), horizontal_images: false },
+                MainPageRequest { name: "Comedy".into(), data: "genre/komoedie".into(), horizontal_images: false },
+                MainPageRequest { name: "Drama".into(), data: "genre/drama".into(), horizontal_images: false },
+                MainPageRequest { name: "Fantasy".into(), data: "genre/fantasy".into(), horizontal_images: false },
+                MainPageRequest { name: "Romance".into(), data: "genre/romanze".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -89,7 +107,7 @@ impl Provider for Aniworld {
                 items: vec![HomePageList {
                     name: if req.name.is_empty() { "Beliebte Animes".into() } else { req.name },
                     list: vec![],
-                    is_horizontal_images: false,
+                    is_horizontal_images: req.horizontal_images,
                 }],
                 has_next: false,
             });
@@ -101,13 +119,14 @@ impl Provider for Aniworld {
         };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html, "col-6");
+        let has_next = paged && !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Beliebte Animes".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: paged,
+            has_next,
         })
     }
 
@@ -139,10 +158,10 @@ impl Provider for Aniworld {
 
         let mut season_urls: Vec<String> = select_all(&html, "a[href]", Some("href"))
             .into_iter()
-            .filter(|h| h.contains("/staffel-") && !h.contains("/episode-"))
+            .filter(|h| (h.contains("/staffel-") || h.contains("/filme")) && !h.contains("/episode-") && !h.contains("/film-"))
             .map(|h| fix_url(MAIN_URL, &h))
             .collect();
-        season_urls.sort();
+        season_urls.sort_by_key(|u| parse_u32_after(u, "/staffel-").unwrap_or(0));
         season_urls.dedup();
         if season_urls.is_empty() {
             season_urls.push(root.clone());
@@ -156,19 +175,30 @@ impl Provider for Aniworld {
             } else {
                 host::http_get(&s_url).unwrap_or_default()
             };
-            let s_num = parse_u32_after(&s_url, "/staffel-").unwrap_or(1);
+            let is_filme = s_url.contains("/filme");
+            let s_num = if is_filme {
+                0
+            } else {
+                parse_u32_after(&s_url, "/staffel-").unwrap_or(1)
+            };
             for href in select_all(&s_html, "a[href]", Some("href")) {
-                if !href.contains("/episode-") {
+                if !href.contains("/episode-") && !href.contains("/film-") {
                     continue;
                 }
                 let full = fix_url(MAIN_URL, &href);
                 if !seen_ep.insert(full.clone()) {
                     continue;
                 }
-                let ep_num = parse_u32_after(&full, "/episode-").unwrap_or((episodes.len() + 1) as u32);
+                let ep_num = parse_u32_after(&full, "/episode-")
+                    .or_else(|| parse_u32_after(&full, "/film-"))
+                    .unwrap_or((episodes.len() + 1) as u32);
                 episodes.push(Episode {
                     data: full,
-                    name: Some(format!("Episode {ep_num}")),
+                    name: Some(if is_filme {
+                        format!("Film {ep_num}")
+                    } else {
+                        format!("Episode {ep_num}")
+                    }),
                     season: Some(s_num),
                     episode: Some(ep_num),
                     ..Default::default()
@@ -176,11 +206,17 @@ impl Provider for Aniworld {
             }
         }
 
+        let tv_type = if episodes.iter().all(|e| e.season == Some(0)) && episodes.len() == 1 {
+            "AnimeMovie"
+        } else {
+            "Anime"
+        };
+
         Ok(LoadResponse {
             name: title,
             url: root,
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

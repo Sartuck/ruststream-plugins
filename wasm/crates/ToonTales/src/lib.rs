@@ -34,6 +34,33 @@ impl Provider for ToonTales {
             lang: "en".into(),
             supported_types: vec!["Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Popeye the Sailor".into(),
+                    data: "series/popeye-the-sailor".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Tom and Jerry".into(),
+                    data: "series/tom-and-jerry".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Looney Tunes".into(),
+                    data: "series/looney-tunes".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Merrie Melodies".into(),
+                    data: "series/merrie-melodies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Classic Cartoons".into(),
+                    data: "series".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -54,7 +81,7 @@ impl Provider for ToonTales {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Popeye the Sailor".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

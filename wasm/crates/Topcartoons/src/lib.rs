@@ -34,21 +34,62 @@ impl Provider for Topcartoons {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Cartoon".into()],
+            supported_types: vec!["Cartoon".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Shows".into(),
+                    data: "serie".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Disney".into(),
+                    data: "category/disney".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Cartoon Network".into(),
+                    data: "category/cartoon-network".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Nickelodeon".into(),
+                    data: "category/nickelodeon".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = if req.data.is_empty() { "serie" } else { req.data.as_str() };
-        let url = format!("{MAIN_URL}/{path}/page/{page}/");
+        let path = if req.data.is_empty() {
+            "serie"
+        } else {
+            req.data.trim_matches('/')
+        };
+        let url = if path.is_empty() {
+            if page <= 1 {
+                format!("{MAIN_URL}/")
+            } else {
+                format!("{MAIN_URL}/page/{page}/")
+            }
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}/")
+        };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Shows".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -76,19 +117,19 @@ impl Provider for Topcartoons {
         let mut episodes = Vec::new();
         for (idx, ep_html) in extract_blocks(&html, "article", None).into_iter().enumerate() {
             let Some(href) = select_first(ep_html, "a", Some("href")) else { continue };
-            let ep_name = select_first(ep_html, "h3 a", None);
-            if ep_name.is_none() {
-                continue;
-            }
+            let Some(ep_name) = select_first(ep_html, "h3 a", None) else { continue };
+            let full = fix_url(MAIN_URL, &href);
+            let (s, e) = parse_season_episode(&format!("{ep_name} {full}"));
             episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
-                name: ep_name,
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
+                data: full,
+                name: Some(ep_name),
+                season: Some(s.unwrap_or(1)),
+                episode: Some(e.unwrap_or((idx + 1) as u32)),
                 ..Default::default()
             });
         }
-        let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
+        sort_and_dedup_episodes(&mut episodes);
+        let tv_type = if episodes.is_empty() { "Movie" } else { "Cartoon" };
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),

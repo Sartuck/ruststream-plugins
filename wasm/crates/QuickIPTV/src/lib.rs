@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::{json, Value};
 
@@ -102,13 +101,39 @@ impl Provider for QuickIPTV {
             lang: "en".into(),
             supported_types: vec!["Live".into()],
             has_main_page: true,
+            main_pages: PLAYLISTS
+                .iter()
+                .map(|&(name, url)| MainPageRequest {
+                    name: name.into(),
+                    data: url.into(),
+                    horizontal_images: true,
+                })
+                .collect(),
         }
     }
 
     fn get_main_page(&self, _page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        if !req.data.is_empty() {
+            let body = host::http_get(&req.data)?;
+            let list = parse_m3u(&body);
+            let fallback_name = PLAYLISTS
+                .iter()
+                .find(|&&(_, u)| u == req.data)
+                .map(|&(n, _)| n)
+                .unwrap_or("Sports IPTV");
+            return Ok(HomePageResponse {
+                items: vec![HomePageList {
+                    name: if req.name.is_empty() { fallback_name.into() } else { req.name },
+                    list,
+                    is_horizontal_images: req.horizontal_images,
+                }],
+                has_next: false,
+            });
+        }
+
         let mut items = Vec::new();
         for &(label, url) in PLAYLISTS {
-            if !req.name.is_empty() && req.name != label && req.data != url {
+            if !req.name.is_empty() && req.name != label {
                 continue;
             }
             if let Ok(body) = host::http_get(url) {

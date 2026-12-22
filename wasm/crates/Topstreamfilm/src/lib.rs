@@ -7,7 +7,7 @@ const NAME: &str = "Topstreamfilm";
 #[derive(Default)]
 pub struct Topstreamfilm;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
@@ -17,12 +17,16 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "a img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let quality = select_first(card, "span.Qlty", None);
-            let tv_type = if href.contains("/serie/") { "TvSeries" } else { "Movie" };
+            let tv_type = if href.contains("/serie/") {
+                "TvSeries".to_string()
+            } else {
+                detect_tv_type(&title, &href, default_type)
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: tv_type.into(),
+                tv_type,
                 poster_url: poster,
                 quality,
                 ..Default::default()
@@ -39,23 +43,55 @@ impl Provider for Topstreamfilm {
             lang: "de".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Filme".into(),
+                    data: "filme-online-sehen".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Serien".into(),
+                    data: "serien-online-sehen".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Kinofilme".into(),
+                    data: "kinofilme".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Animation".into(),
+                    data: "genre/animation".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Action".into(),
+                    data: "genre/action".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "filme-online-sehen" } else { req.data.as_str() };
+        let data = if req.data.is_empty() {
+            "filme-online-sehen"
+        } else {
+            req.data.trim_matches('/')
+        };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{data}/")
         } else {
             format!("{MAIN_URL}/{data}/page/{page}/")
         };
+        let default_type = if data.contains("serien") { "TvSeries" } else { "Movie" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Movies/Series".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -64,7 +100,7 @@ impl Provider for Topstreamfilm {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/?story={}&do=search&subaction=search", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -80,18 +116,28 @@ impl Provider for Topstreamfilm {
 
         let mut episodes = Vec::new();
         for (s_idx, s_block) in extract_blocks(&html, "div", Some("tt_season")).into_iter().enumerate() {
+            let s_num = select_first(s_block, "span, h2, h3, .title", None)
+                .and_then(|t| parse_season_number(&t))
+                .unwrap_or((s_idx + 1) as u32);
             for (e_idx, a_block) in extract_blocks(s_block, "a", Some("href=")).into_iter().enumerate() {
                 let Some(href) = select_first(a_block, ".", Some("href")) else { continue };
                 let ep_name = select_first(a_block, ".", None);
+                let full = fix_url(MAIN_URL, &href);
+                let e_num = ep_name
+                    .as_deref()
+                    .and_then(parse_episode_number)
+                    .or_else(|| parse_episode_number(&full))
+                    .unwrap_or((e_idx + 1) as u32);
                 episodes.push(Episode {
-                    data: fix_url(MAIN_URL, &href),
+                    data: full,
                     name: ep_name,
-                    season: Some((s_idx + 1) as u32),
-                    episode: Some((e_idx + 1) as u32),
+                    season: Some(s_num),
+                    episode: Some(e_num),
                     ..Default::default()
                 });
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
         let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
         if episodes.is_empty() {
             episodes.push(Episode {

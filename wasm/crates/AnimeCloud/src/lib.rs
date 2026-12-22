@@ -16,6 +16,17 @@ fn json_headers() -> HashMap<String, String> {
     h
 }
 
+fn map_type(raw: Option<&str>) -> &'static str {
+    let low = raw.unwrap_or_default().to_ascii_lowercase();
+    if low.contains("movie") || low.contains("film") {
+        "AnimeMovie"
+    } else if low.contains("ova") {
+        "OVA"
+    } else {
+        "Anime"
+    }
+}
+
 fn parse_items(body: &str) -> Vec<SearchResponse> {
     let Ok(val) = serde_json::from_str::<Value>(body) else {
         return vec![];
@@ -32,11 +43,16 @@ fn parse_items(body: &str) -> Vec<SearchResponse> {
                 .and_then(|v| v.as_str())
                 .filter(|s| !s.is_empty())
                 .map(|p| format!("{MAIN_URL}/img/posters/{p}"));
+            let tv_type = map_type(
+                item.get("type")
+                    .or_else(|| item.get("format"))
+                    .and_then(|v| v.as_str()),
+            );
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/anime/{slug}"),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -50,8 +66,35 @@ impl Provider for AnimeCloud {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "de".into(),
-            supported_types: vec!["Movie".into(), "Anime".into()],
+            supported_types: vec!["Movie".into(), "Anime".into(), "AnimeMovie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "ListAnimesByViewCount".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Neueste".into(),
+                    data: "ListAnimesByDate".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Action".into(),
+                    data: "ListAnimesByGenre|Action".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Romance".into(),
+                    data: "ListAnimesByGenre|Romance".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Comedy".into(),
+                    data: "ListAnimesByGenre|Comedy".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -76,7 +119,7 @@ impl Provider for AnimeCloud {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -151,11 +194,21 @@ impl Provider for AnimeCloud {
             }
         }
 
+        let only_films = !episodes.is_empty() && episodes.iter().all(|e| e.season == Some(0));
+        let tv_type = if only_films {
+            "AnimeMovie"
+        } else {
+            map_type(
+                data.get("type")
+                    .or_else(|| data.get("format"))
+                    .and_then(|v| v.as_str()),
+            )
+        };
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             year,

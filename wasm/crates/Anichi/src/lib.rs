@@ -50,6 +50,14 @@ fn api_post(variables: &str, hash: &str) -> Result<Value, String> {
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
+fn map_anime_type(raw: Option<&str>) -> &'static str {
+    match raw.unwrap_or_default().to_ascii_lowercase().as_str() {
+        "movie" => "AnimeMovie",
+        "ova" => "OVA",
+        _ => "Anime",
+    }
+}
+
 fn parse_edges(val: &Value) -> Vec<SearchResponse> {
     let Some(edges) = val
         .get("data")
@@ -72,11 +80,12 @@ fn parse_edges(val: &Value) -> Vec<SearchResponse> {
                 .get("thumbnail")
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url("https://wp.youtube-anime.com/aln.youtube-anime.com", s));
+            let tv_type = map_anime_type(item.get("type").and_then(|v| v.as_str()));
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/bangumi/{id}"),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -106,12 +115,41 @@ impl Provider for Anichi {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recent Anime (Sub)".into(),
+                    data: "sub|ALL".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Recent Anime (Dub)".into(),
+                    data: "dub|ALL".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Japanese Anime".into(),
+                    data: "sub|JP".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Chinese Donghua".into(),
+                    data: "sub|CN".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let (ttype, origin) = if req.data.is_empty() {
+            ("sub", "ALL")
+        } else if let Some((t, o)) = req.data.split_once('|') {
+            (t, o)
+        } else {
+            (req.data.as_str(), "ALL")
+        };
         let vars = format!(
-            "{{\"search\":{{}},\"limit\":26,\"page\":{page},\"translationType\":\"sub\",\"countryOrigin\":\"ALL\"}}"
+            "{{\"search\":{{}},\"limit\":26,\"page\":{page},\"translationType\":\"{ttype}\",\"countryOrigin\":\"{origin}\"}}"
         );
         let val = api_get(&vars, MAIN_PAGE_HASH)?;
         let list = parse_edges(&val);
@@ -123,7 +161,7 @@ impl Provider for Anichi {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -177,11 +215,12 @@ impl Provider for Anichi {
             }
         }
 
+        let tv_type = map_anime_type(show.get("type").and_then(|v| v.as_str()));
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

@@ -9,7 +9,7 @@ const NAME: &str = "HDHub4U";
 #[derive(Default)]
 pub struct HDhub4u;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "li", Some("thumb"))
         .into_iter()
         .filter_map(|card| {
@@ -21,7 +21,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "figure img, img", Some("src"))
                 .or_else(|| select_first(card, "figure img, img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -45,6 +45,38 @@ impl Provider for HDhub4u {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "category/bollywood-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "South Hindi Dubbed".into(),
+                    data: "category/south-hindi-movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime/".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -55,8 +87,15 @@ impl Provider for HDhub4u {
         } else {
             format!("{MAIN_URL}/{path}page/{page}/")
         };
+        let default_type = if path.contains("web-series") || path.contains("series") {
+            "TvSeries"
+        } else if path.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -65,7 +104,7 @@ impl Provider for HDhub4u {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -92,7 +131,7 @@ impl Provider for HDhub4u {
                                 .get("post_thumbnail")
                                 .and_then(|v| v.as_str())
                                 .map(|p| fix_url(MAIN_URL, p));
-                            let tv_type = detect_tv_type(&title, &full_url, "", "Movie");
+                            let tv_type = detect_tv_type(&title, &full_url, "Movie");
                             let year = extract_year(&title);
                             let quality = extract_quality(&title);
                             Some(SearchResponse {
@@ -113,7 +152,7 @@ impl Provider for HDhub4u {
             }
         }
         let html = host::http_get(&format!("{MAIN_URL}/?s={q}"))?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -126,7 +165,7 @@ impl Provider for HDhub4u {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["hdstream4u", "hubstream"])

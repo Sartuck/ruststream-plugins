@@ -29,12 +29,13 @@ fn parse_items(json_str: &str, tv_type: &str) -> Vec<SearchResponse> {
                 .or_else(|| item.get("image"))
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
+            let resolved_type = detect_tv_type(&title, "", tv_type);
             let data = item.to_string();
             Some(SearchResponse {
                 name: title,
                 url: data,
                 api_name: NAME.into(),
-                tv_type: tv_type.into(),
+                tv_type: resolved_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -50,6 +51,23 @@ impl Provider for RingZ {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "Nwm.json".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Series".into(),
+                    data: "Nws.json".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "lstanime.json".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -57,12 +75,18 @@ impl Provider for RingZ {
         let path = if req.data.is_empty() { "Nwm.json" } else { req.data.trim_start_matches('/') };
         let url = if path.starts_with("http") { path.to_string() } else { format!("{MAIN_URL}/{path}") };
         let body = host::http_get(&url)?;
-        let tv_type = if path.contains("Nws") { "TvSeries" } else { "Movie" };
+        let tv_type = if path.contains("Nws") {
+            "TvSeries"
+        } else if path.to_ascii_lowercase().contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Movies".into() } else { req.name },
                 list: parse_items(&body, tv_type),
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })
@@ -125,9 +149,9 @@ impl Provider for RingZ {
         let is_series = !episodes.is_empty()
             || val.get("type").and_then(|v| v.as_str()).map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv")).unwrap_or(false);
         let tv_type = if is_series {
-            detect_tv_type(&title, "", "", "TvSeries")
+            detect_tv_type(&title, "", "TvSeries")
         } else {
-            detect_tv_type(&title, "", "", "Movie")
+            detect_tv_type(&title, "", "Movie")
         };
 
         if episodes.is_empty() {

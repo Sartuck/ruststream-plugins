@@ -42,6 +42,13 @@ impl Provider for Comix {
             lang: "en".into(),
             supported_types: vec!["Manga".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Trending Today".into(), data: "trending".into(), horizontal_images: false },
+                MainPageRequest { name: "Recently Updated".into(), data: "latest".into(), horizontal_images: false },
+                MainPageRequest { name: "Most Popular".into(), data: "popular".into(), horizontal_images: false },
+                MainPageRequest { name: "New Releases".into(), data: "new".into(), horizontal_images: false },
+                MainPageRequest { name: "Top Rated".into(), data: "rating".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -50,6 +57,7 @@ impl Provider for Comix {
         let url = format!("{MAIN_URL}/browser?order={key}&page={page}");
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -58,9 +66,9 @@ impl Provider for Comix {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -98,6 +106,7 @@ impl Provider for Comix {
                 ..Default::default()
             });
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         Ok(LoadResponse {
             name: title,

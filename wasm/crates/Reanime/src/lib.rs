@@ -8,7 +8,16 @@ const NAME: &str = "Reanime";
 #[derive(Default)]
 pub struct Reanime;
 
-fn parse_list(json_str: &str) -> Vec<SearchResponse> {
+fn map_anime_type(raw: Option<&str>, default_type: &str) -> String {
+    match raw.map(|s| s.to_ascii_lowercase()).as_deref() {
+        Some("movie") | Some("animemovie") => "AnimeMovie".into(),
+        Some("ova") => "OVA".into(),
+        Some("tv") | Some("series") | Some("anime") | Some("ona") => "Anime".into(),
+        _ => default_type.into(),
+    }
+}
+
+fn parse_list(json_str: &str, default_type: &str) -> Vec<SearchResponse> {
     let Ok(val) = serde_json::from_str::<Value>(json_str) else { return vec![] };
     let arr = val.get("results").or_else(|| val.get("data")).and_then(|v| v.as_array()).or_else(|| val.as_array());
     let Some(items) = arr else { return vec![] };
@@ -16,11 +25,12 @@ fn parse_list(json_str: &str) -> Vec<SearchResponse> {
         let title = item.get("title").or_else(|| item.get("name")).and_then(|v| v.as_str())?.to_string();
         let id = item.get("id").or_else(|| item.get("slug")).map(|v| v.to_string().trim_matches('"').to_string())?;
         let poster = item.get("poster").or_else(|| item.get("image")).and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
+        let tv_type = map_anime_type(item.get("type").and_then(|v| v.as_str()), default_type);
         Some(SearchResponse {
             name: title,
             url: format!("{MAIN_URL}/anime/{id}"),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type,
             poster_url: poster,
             ..Default::default()
         })
@@ -35,27 +45,53 @@ impl Provider for Reanime {
             lang: "en".into(),
             supported_types: vec!["AnimeMovie".into(), "Anime".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "api/v1/anime/trending".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "api/v1/anime/popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "api/v1/anime/latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "api/v1/anime/movies".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let path = if req.data.is_empty() { "api/v1/anime/trending" } else { req.data.trim_start_matches('/') };
-        let url = format!("{MAIN_URL}/{path}?page={page}");
+        let sep = if path.contains('?') { '&' } else { '?' };
+        let url = format!("{MAIN_URL}/{path}{sep}page={page}");
         let body = host::http_get(&url)?;
+        let default_type = if path.contains("movie") { "AnimeMovie" } else { "Anime" };
+        let list = parse_list(&body, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
-                list: parse_list(&body),
-                is_horizontal_images: false,
+                list,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/api/v1/anime/search?q={}&page={page}", url_encode(query));
         let body = host::http_get(&url)?;
-        Ok(parse_list(&body))
+        Ok(parse_list(&body, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -69,22 +105,25 @@ impl Provider for Reanime {
         let mut episodes = Vec::new();
         if let Some(eps) = data.get("episodes").and_then(|v| v.as_array()) {
             for (idx, ep) in eps.iter().enumerate() {
-                let num = ep.get("number").and_then(|v| v.as_u64()).unwrap_or((idx + 1) as u64) as u32;
+                let s_num = ep.get("season").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+                let num = ep.get("number").or_else(|| ep.get("episode")).and_then(|v| v.as_u64()).unwrap_or((idx + 1) as u64) as u32;
                 let ep_id = ep.get("id").map(|v| v.to_string().trim_matches('"').to_string()).unwrap_or_else(|| num.to_string());
+                let ep_name = ep.get("title").or_else(|| ep.get("name")).and_then(|v| v.as_str()).map(str::to_string);
                 episodes.push(Episode {
                     data: format!("{MAIN_URL}/api/v1/episode/{ep_id}/sources"),
-                    name: Some(format!("Episode {num}")),
-                    season: Some(1),
+                    name: ep_name.or_else(|| Some(format!("Episode {num}"))),
+                    season: Some(s_num),
                     episode: Some(num),
-                    ..Default::default()
                 });
             }
         }
+        sort_and_dedup_episodes(&mut episodes);
+        let tv_type = map_anime_type(data.get("type").and_then(|v| v.as_str()), "Anime");
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type,
             plot,
             poster_url: poster,
             episodes,

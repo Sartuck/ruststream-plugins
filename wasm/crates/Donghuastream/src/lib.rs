@@ -7,7 +7,7 @@ const NAME: &str = "Donghuastream";
 #[derive(Default)]
 pub struct Donghuastream;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
@@ -17,11 +17,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "div.bsx a img", Some("data-src"))
                 .or_else(|| select_first(card, "div.bsx a img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let typez = select_first(card, ".typez", None).unwrap_or_default().to_ascii_lowercase();
+            let tv_type = if typez.contains("movie") {
+                "AnimeMovie"
+            } else {
+                default_type
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -52,24 +58,37 @@ impl Provider for Donghuastream {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "zh".into(),
-            supported_types: vec!["Anime".into()],
+            supported_types: vec!["Anime".into(), "AnimeMovie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Recently Updated".into(), data: "anime/?status=&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Popular".into(), data: "anime/?status=&type=&order=popular".into(), horizontal_images: false },
+                MainPageRequest { name: "Ongoing".into(), data: "anime/?status=ongoing&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Completed".into(), data: "anime/?status=completed&type=&order=update".into(), horizontal_images: false },
+                MainPageRequest { name: "Donghua Movies".into(), data: "anime/?status=&type=movie&order=update".into(), horizontal_images: false },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let data = if req.data.is_empty() {
-            "anime/?status=&type=&order=update&page="
+            "anime/?status=&type=&order=update"
         } else {
-            req.data.as_str()
+            req.data.trim_start_matches('/')
         };
         let url = if data.ends_with("page=") {
             format!("{MAIN_URL}/{data}{page}")
-        } else {
+        } else if data.contains('?') {
             format!("{MAIN_URL}/{data}&page={page}")
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{}", data.trim_end_matches('/'))
+        } else {
+            format!("{MAIN_URL}/{}/page/{page}/", data.trim_end_matches('/'))
         };
+        let default_type = if data.contains("type=movie") { "AnimeMovie" } else { "Anime" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -78,9 +97,9 @@ impl Provider for Donghuastream {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -92,7 +111,7 @@ impl Provider for Donghuastream {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -118,7 +137,7 @@ impl Provider for Donghuastream {
                 name: title.clone(),
                 url: url.into(),
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type: "AnimeMovie".into(),
                 plot,
                 poster_url: poster,
                 episodes: vec![Episode {
@@ -172,21 +191,23 @@ impl Provider for Donghuastream {
         episodes.reverse();
 
         if episodes.is_empty() {
-            for (idx, li) in extract_blocks(&html, "li", None).into_iter().enumerate() {
-                if !li.contains("eplister") && !li.contains("<a") {
-                    continue;
-                }
-                if let Some(href) = select_first(li, "a", Some("href")) {
-                    episodes.push(Episode {
-                        data: fix_url(MAIN_URL, &href),
-                        name: select_first(li, "a", None),
-                        season: Some(1),
-                        episode: Some((idx + 1) as u32),
-                        ..Default::default()
-                    });
-                }
+            for (idx, href) in select_all(&html, ".eplister li > a", Some("href"))
+                .into_iter()
+                .enumerate()
+            {
+                let full = fix_url(MAIN_URL, &href);
+                let ep_num = parse_episode_number(&full).unwrap_or((idx + 1) as u32);
+                episodes.push(Episode {
+                    data: full,
+                    name: Some(format!("Episode {ep_num}")),
+                    season: Some(1),
+                    episode: Some(ep_num),
+                    ..Default::default()
+                });
             }
+            episodes.reverse();
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         Ok(LoadResponse {
             name: title,

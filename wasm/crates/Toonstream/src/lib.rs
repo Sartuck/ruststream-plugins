@@ -7,7 +7,7 @@ const NAME: &str = "Toonstream";
 #[derive(Default)]
 pub struct Toonstream;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let container = between(html, "id=\"movies-a\"", "</ul>").unwrap_or(html);
     extract_blocks(container, "li", None)
         .into_iter()
@@ -17,11 +17,16 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, ".post-thumbnail img", Some("data-src"))
                 .or_else(|| select_first(card, ".post-thumbnail img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = if href.contains("/movies/") {
+                "Movie".to_string()
+            } else {
+                detect_tv_type(&title, &href, default_type)
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -82,6 +87,28 @@ impl Provider for Toonstream {
                 "TvSeries".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Series".into(),
+                    data: "series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Cartoon".into(),
+                    data: "category/cartoon".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -91,9 +118,24 @@ impl Provider for Toonstream {
         } else {
             req.data.trim_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}?type=all&page={page}");
+        let url = if path.starts_with("category/") {
+            if page <= 1 {
+                format!("{MAIN_URL}/{path}/")
+            } else {
+                format!("{MAIN_URL}/{path}/page/{page}/")
+            }
+        } else {
+            format!("{MAIN_URL}/{path}?type=all&page={page}")
+        };
+        let default_type = if path == "movies" {
+            "Movie"
+        } else if path.contains("cartoon") {
+            "Cartoon"
+        } else {
+            "Anime"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         let has_next = !select_all(&html, "a.page-link", Some("href")).is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
@@ -103,7 +145,7 @@ impl Provider for Toonstream {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -117,7 +159,7 @@ impl Provider for Toonstream {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {

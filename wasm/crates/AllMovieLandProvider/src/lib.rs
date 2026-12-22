@@ -114,6 +114,11 @@ impl Provider for AllMovieLandProvider {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![MainPageRequest {
+                name: "Catalog".into(),
+                data: "api/v1/catalog".into(),
+                horizontal_images: false,
+            }],
         }
     }
 
@@ -127,7 +132,7 @@ impl Provider for AllMovieLandProvider {
         let url = if req.data.is_empty() {
             format!("{MAIN_URL}/api/v1/catalog")
         } else {
-            req.data
+            fix_url(MAIN_URL, &req.data)
         };
         let body = host::http_get(&url)?;
         let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
@@ -151,9 +156,20 @@ impl Provider for AllMovieLandProvider {
                 lists.push(HomePageList {
                     name: cat_name,
                     list,
-                    is_horizontal_images: false,
+                    is_horizontal_images: req.horizontal_images,
                 });
             }
+        } else if let Some(arr) = val.get("results").and_then(|v| v.as_array()) {
+            let list = arr.iter().filter_map(movie_to_search).collect();
+            lists.push(HomePageList {
+                name: if req.name.is_empty() {
+                    "Catalog".into()
+                } else {
+                    req.name
+                },
+                list,
+                is_horizontal_images: req.horizontal_images,
+            });
         }
         Ok(HomePageResponse {
             items: lists,

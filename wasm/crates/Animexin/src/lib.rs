@@ -15,11 +15,21 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let href = fix_url(MAIN_URL, &select_first(card, "div.bsx > a", Some("href"))?);
             let poster = select_first(card, "div.bsx > a img", Some("src"))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let typez = select_first(card, "div.typez", None)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if typez.contains("movie") {
+                "Movie"
+            } else if typez.contains("ova") {
+                "OVA"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -45,8 +55,35 @@ impl Provider for Animexin {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Movie".into(), "Anime".into()],
+            supported_types: vec!["Movie".into(), "Anime".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recently Updated".into(),
+                    data: "anime/?status=ongoing&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest Release".into(),
+                    data: "anime/?status=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "anime/?status=&order=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Completed".into(),
+                    data: "anime/?status=completed&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "anime/?status=&type=movie&order=update".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -56,14 +93,15 @@ impl Provider for Animexin {
         } else {
             req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}&page={page}");
+        let sep = if path.contains('?') { '&' } else { '?' };
+        let url = format!("{MAIN_URL}/{path}{sep}page={page}");
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Recently Updated".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

@@ -75,6 +75,11 @@ impl Provider for IPTVPlayer {
             lang: "hi".into(),
             supported_types: vec!["Live".into()],
             has_main_page: true,
+            main_pages: vec![MainPageRequest {
+                name: "Live TV".into(),
+                data: "".into(),
+                horizontal_images: false,
+            }],
         }
     }
 
@@ -85,7 +90,12 @@ impl Provider for IPTVPlayer {
                 has_next: false,
             });
         }
-        let m3u = host::http_get(MAIN_URL)?;
+        let m3u_url = if req.data.starts_with("http") {
+            req.data.as_str()
+        } else {
+            MAIN_URL
+        };
+        let m3u = host::http_get(m3u_url)?;
         let list: Vec<SearchResponse> = parse_m3u(&m3u).iter().map(channel_to_search).collect();
         Ok(HomePageResponse {
             items: vec![HomePageList {
@@ -95,7 +105,7 @@ impl Provider for IPTVPlayer {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })

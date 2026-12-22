@@ -309,6 +309,18 @@ fn parse_home_res_list(json_str: &str) -> Vec<SearchResponse> {
                 .and_then(|v| v.as_str())
                 .filter(|s| !s.is_empty())
                 .map(|s| fix_url(MAIN_URL, s));
+            let is_anime = item
+                .get("genres")
+                .and_then(|v| v.as_str())
+                .map(|g| g.to_ascii_lowercase().contains("anime"))
+                .unwrap_or(false);
+            let tv_type = if content_type == "1" {
+                "Movie"
+            } else if is_anime {
+                "Anime"
+            } else {
+                "TvSeries"
+            };
             let load_data = serde_json::json!({
                 "id": id,
                 "tmdbId": tmdb_id,
@@ -320,7 +332,7 @@ fn parse_home_res_list(json_str: &str) -> Vec<SearchResponse> {
                 name: title,
                 url: load_data,
                 api_name: NAME.into(),
-                tv_type: if content_type == "1" { "Movie" } else { "TvSeries" }.into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -336,6 +348,23 @@ impl Provider for IStreamFlare {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "android/getTrending".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Recent Movies".into(),
+                    data: "android/getRecentContentList/Movies/page".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Recent Web Series".into(),
+                    data: "android/getRecentContentList/WebSeries/page".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -349,7 +378,7 @@ impl Provider for IStreamFlare {
             let offset = (page.saturating_sub(1)) * 10;
             format!("{MAIN_URL}/{}{offset}", data.trim_end_matches("page"))
         } else {
-            format!("{MAIN_URL}/{data}")
+            format!("{MAIN_URL}/{}", data.trim_start_matches('/'))
         };
         let decoded = get_decoded_json(&url)?;
         let list = parse_home_res_list(&decoded);
@@ -361,7 +390,7 @@ impl Provider for IStreamFlare {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

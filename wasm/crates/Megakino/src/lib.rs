@@ -8,7 +8,7 @@ const NAME: &str = "Megakino";
 #[derive(Default)]
 pub struct Megakino;
 
-fn parse_main_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_main_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "a", Some("poster"))
         .into_iter()
         .filter_map(|card| {
@@ -17,13 +17,17 @@ fn parse_main_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, default_type);
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -35,21 +39,74 @@ impl Provider for Megakino {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "de".into(),
-            supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Kinofilme".into(),
+                    data: "kinofilme".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Serien".into(),
+                    data: "serien".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Animation".into(),
+                    data: "animation".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Dokumentationen".into(),
+                    data: "dokumentation".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Action".into(),
+                    data: "action".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Komödie".into(),
+                    data: "komoedie".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Horror".into(),
+                    data: "horror".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Thriller".into(),
+                    data: "thriller".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "kinofilme" } else { req.data.as_str() };
-        let url = format!("{MAIN_URL}/{data}/page/{page}");
+        let data = if req.data.is_empty() { "kinofilme" } else { req.data.trim_matches('/') };
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{data}/")
+        } else {
+            format!("{MAIN_URL}/{data}/page/{page}")
+        };
+        let default_type = if data.contains("serien") {
+            "TvSeries"
+        } else if data.contains("animation") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_main_cards(&html);
+        let list = parse_main_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: if req.name.is_empty() { "Movies".into() } else { req.name },
+                name: if req.name.is_empty() { "Kinofilme".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -60,7 +117,7 @@ impl Provider for Megakino {
         headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
         let body = format!("do=search&subaction=search&story={}", url_encode(query));
         let html = host::http_request("POST", MAIN_URL, Some(headers), Some(&body))?;
-        Ok(parse_main_cards(&html))
+        Ok(parse_main_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -76,16 +133,33 @@ impl Provider for Megakino {
         let mut episodes = Vec::new();
         for (idx, opt) in extract_blocks(&html, "option", Some("data-season")).into_iter().enumerate() {
             let Some(val) = select_first(opt, ".", Some("value")) else { continue };
-            let ep_num = select_first(opt, ".", Some("data-season")).unwrap_or_else(|| (idx + 1).to_string());
+            let attr_ep = select_first(opt, ".", Some("data-season")).unwrap_or_default();
+            let label = select_first(opt, ".", None).unwrap_or_default();
+            let (s, e) = parse_season_episode(&format!("{label} {attr_ep}"));
+            let ep_num = e
+                .or_else(|| attr_ep.trim().parse::<u32>().ok())
+                .unwrap_or((idx + 1) as u32);
+            let s_num = s.unwrap_or(1);
             episodes.push(Episode {
                 data: fix_url(MAIN_URL, &val),
-                name: Some(format!("Episode {ep_num}")),
-                season: Some(1),
-                episode: ep_num.parse::<u32>().ok().or(Some((idx + 1) as u32)),
+                name: if label.is_empty() {
+                    Some(format!("Episode {ep_num}"))
+                } else {
+                    Some(label)
+                },
+                season: Some(s_num),
+                episode: Some(ep_num),
                 ..Default::default()
             });
         }
-        let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
+        let mut tv_type = detect_tv_type(
+            &title,
+            url,
+            if episodes.is_empty() { "Movie" } else { "TvSeries" },
+        );
+        if episodes.len() > 1 && tv_type == "Movie" {
+            tv_type = "TvSeries".into();
+        }
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),
@@ -94,13 +168,15 @@ impl Provider for Megakino {
                 episode: Some(1),
                 ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type,
             plot,
             poster_url: poster,
             year,

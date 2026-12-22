@@ -7,7 +7,7 @@ const NAME: &str = "Moviesmod";
 #[derive(Default)]
 pub struct Moviesmod;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
@@ -17,7 +17,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -41,22 +41,61 @@ impl Provider for Moviesmod {
             lang: "en".into(),
             supported_types: vec!["TvSeries".into(), "Movie".into(), "AsianDrama".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "web-series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "category/hollywood".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Dual Audio".into(),
+                    data: "category/dual-audio".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = if req.data.is_empty() { "" } else { req.data.trim_start_matches('/') };
+        let path = if req.data.is_empty() { "" } else { req.data.trim_matches('/') };
         let url = if path.is_empty() {
             format!("{MAIN_URL}/page/{page}/")
         } else {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
+        let default_type = if path.contains("web-series") || path.contains("series") {
+            "TvSeries"
+        } else if path.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest".into() } else { req.name },
-                list: parse_cards(&html),
-                is_horizontal_images: false,
+                list: parse_cards(&html, default_type),
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -65,7 +104,7 @@ impl Provider for Moviesmod {
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/search/{}/page/{page}/", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -76,13 +115,17 @@ impl Provider for Moviesmod {
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.imdbwp__teaser", None);
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let mut tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["episodes", "modrefer", "tech.unblocked"])
         } else {
             Vec::new()
         };
+
+        if episodes.len() > 1 && tv_type == "Movie" {
+            tv_type = "TvSeries".into();
+        }
 
         if episodes.is_empty() {
             episodes.push(Episode {

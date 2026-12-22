@@ -20,7 +20,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "div.entry-image > a > img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
             let full_url = fix_url(MAIN_URL, &href);
-            let tv_type = detect_tv_type(&title, &full_url, card, "Movie");
+            let tv_type = detect_tv_type(&title, &full_url, "Movie");
             let year = extract_year(&title);
             let quality = extract_quality(&title);
             Some(SearchResponse {
@@ -49,31 +49,60 @@ impl Provider for UHDmoviesProvider {
             lang: "en".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "web-series/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "4K HDR".into(),
+                    data: "4k-hdr/".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "1080p".into(),
+                    data: "1080p-uhd/".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = if req.data.is_empty() {
-            "movies/"
+        let path = req.data.trim_matches('/');
+        let url = if path.is_empty() {
+            if page <= 1 {
+                format!("{MAIN_URL}/")
+            } else {
+                format!("{MAIN_URL}/page/{page}/")
+            }
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
         } else {
-            req.data.trim_start_matches('/')
-        };
-        let url = if page <= 1 {
-            format!("{MAIN_URL}/{path}")
-        } else {
-            format!("{MAIN_URL}/{path}page/{page}/")
+            format!("{MAIN_URL}/{path}/page/{page}/")
         };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
-                    "Movies".into()
+                    "Latest".into()
                 } else {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -100,7 +129,7 @@ impl Provider for UHDmoviesProvider {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["tech.unblockedgames"])

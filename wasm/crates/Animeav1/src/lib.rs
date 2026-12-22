@@ -16,11 +16,19 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "figure img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let card_low = card.to_ascii_lowercase();
+            let tv_type = if card_low.contains("película") || card_low.contains("pelicula") {
+                "AnimeMovie"
+            } else if card_low.contains("ova") {
+                "OVA"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: fix_url(MAIN_URL, &href),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -53,6 +61,33 @@ impl Provider for Animeav1 {
             lang: "es-mx".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "En Emision".into(),
+                    data: "catalogo?status=emision".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Finalizados".into(),
+                    data: "catalogo?status=finalizado".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Peliculas".into(),
+                    data: "catalogo?category=pelicula".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "OVAs".into(),
+                    data: "catalogo?category=ova".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Catalogo".into(),
+                    data: "catalogo".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -60,7 +95,7 @@ impl Provider for Animeav1 {
         let path = if req.data.is_empty() {
             "catalogo?status=emision"
         } else {
-            req.data.as_str()
+            req.data.trim_start_matches('/')
         };
         let sep = if path.contains('?') { '&' } else { '?' };
         let url = format!("{MAIN_URL}/{path}{sep}page={page}");
@@ -74,7 +109,7 @@ impl Provider for Animeav1 {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

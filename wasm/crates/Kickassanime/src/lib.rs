@@ -44,9 +44,9 @@ fn parse_results(arr: &[Value]) -> Vec<SearchResponse> {
                 .and_then(|p| p.get("hq").or_else(|| p.get("sm")))
                 .and_then(|v| v.as_str());
             let kind = item.get("type").and_then(|v| v.as_str()).unwrap_or("");
-            let tv_type = match kind {
+            let tv_type = match kind.to_ascii_lowercase().as_str() {
                 "movie" => "AnimeMovie",
-                "ova" => "OVA",
+                "ova" | "ona" | "special" => "OVA",
                 _ => "Anime",
             };
             Some(SearchResponse {
@@ -104,19 +104,44 @@ impl Provider for Kickassanime {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recent".into(),
+                    data: "api/show/recent".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "api/anime?sort=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "api/anime?type=movie".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "OVA".into(),
+                    data: "api/anime?type=ova".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() {
-            format!("{MAIN_URL}/api/show/recent")
+        let url = if req.data.is_empty() {
+            format!("{MAIN_URL}/api/show/recent?page={page}")
+        } else if req.data.starts_with("filter") {
+            format!("{MAIN_URL}/api/anime?page={page}&{}", req.data)
         } else {
-            req.data.clone()
-        };
-        let url = if data.starts_with("filter") {
-            format!("{MAIN_URL}/api/anime?page={page}&{data}")
-        } else {
-            format!("{data}?page={page}")
+            let base = if req.data.starts_with("http") {
+                req.data.clone()
+            } else {
+                format!("{MAIN_URL}/{}", req.data.trim_start_matches('/'))
+            };
+            let sep = if base.contains('?') { '&' } else { '?' };
+            format!("{base}{sep}page={page}")
         };
         let body = host::http_get(&url)?;
         let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
@@ -129,7 +154,7 @@ impl Provider for Kickassanime {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Home".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -211,11 +236,18 @@ impl Provider for Kickassanime {
             }
         }
 
+        let kind = show.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        let tv_type = match kind.to_ascii_lowercase().as_str() {
+            "movie" => "AnimeMovie",
+            "ova" | "ona" | "special" => "OVA",
+            _ => "Anime",
+        };
+
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

@@ -8,7 +8,17 @@ const NAME: &str = "OneTouchTV";
 #[derive(Default)]
 pub struct OneTouchTV;
 
-fn parse_vod_list(json_str: &str) -> Vec<SearchResponse> {
+fn map_vod_type(raw: Option<&str>, default_type: &str) -> String {
+    match raw.map(|s| s.to_ascii_lowercase()).as_deref() {
+        Some("movie") | Some("movies") => "Movie".into(),
+        Some("tv") | Some("series") | Some("tvseries") | Some("show") => "TvSeries".into(),
+        Some("anime") => "Anime".into(),
+        Some("drama") | Some("asiandrama") => "AsianDrama".into(),
+        _ => default_type.into(),
+    }
+}
+
+fn parse_vod_list(json_str: &str, default_type: &str) -> Vec<SearchResponse> {
     let Ok(val) = serde_json::from_str::<Value>(json_str) else { return vec![] };
     let arr = val.get("data").and_then(|v| v.as_array()).or_else(|| val.as_array());
     let Some(items) = arr else { return vec![] };
@@ -16,11 +26,12 @@ fn parse_vod_list(json_str: &str) -> Vec<SearchResponse> {
         let title = item.get("title").or_else(|| item.get("name")).and_then(|v| v.as_str())?.to_string();
         let id = item.get("id").map(|v| v.to_string().trim_matches('"').to_string())?;
         let poster = item.get("image").or_else(|| item.get("poster")).and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
+        let tv_type = map_vod_type(item.get("type").and_then(|v| v.as_str()), default_type);
         Some(SearchResponse {
             name: title,
             url: format!("{MAIN_URL}/vod/{id}"),
             api_name: NAME.into(),
-            tv_type: "AsianDrama".into(),
+            tv_type,
             poster_url: poster,
             ..Default::default()
         })
@@ -33,30 +44,63 @@ impl Provider for OneTouchTV {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["AsianDrama".into(), "TvSeries".into(), "Movie".into()],
+            supported_types: vec!["AsianDrama".into(), "TvSeries".into(), "Movie".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Asian Drama".into(),
+                    data: "vod/filter?type=drama".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "vod/filter?type=tv".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "vod/filter?type=movie".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "vod/filter?type=anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = if req.data.is_empty() { "vod/filter?type=drama" } else { req.data.as_str() };
+        let path = if req.data.is_empty() { "vod/filter?type=drama" } else { req.data.trim_start_matches('/') };
         let sep = if path.contains('?') { '&' } else { '?' };
         let url = format!("{MAIN_URL}/{path}{sep}page={page}");
         let body = host::http_get(&url)?;
+        let default_type = if path.contains("type=movie") {
+            "Movie"
+        } else if path.contains("type=tv") {
+            "TvSeries"
+        } else if path.contains("type=anime") {
+            "Anime"
+        } else {
+            "AsianDrama"
+        };
+        let list = parse_vod_list(&body, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: if req.name.is_empty() { "Drama".into() } else { req.name },
-                list: parse_vod_list(&body),
-                is_horizontal_images: false,
+                name: if req.name.is_empty() { "Asian Drama".into() } else { req.name },
+                list,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/vod/search?page={page}&keyword={}", url_encode(query));
         let body = host::http_get(&url)?;
-        Ok(parse_vod_list(&body))
+        Ok(parse_vod_list(&body, "AsianDrama"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -85,13 +129,18 @@ impl Provider for OneTouchTV {
             }
         }
         let is_movie = data.get("type").and_then(|v| v.as_str()).map(|t| t.eq_ignore_ascii_case("movie")).unwrap_or(false)
-            || episodes.len() <= 1 && url.contains("/movie");
+            || (episodes.len() <= 1 && url.contains("/movie"));
+        let tv_type = if is_movie {
+            "Movie".into()
+        } else {
+            map_vod_type(data.get("type").and_then(|v| v.as_str()), "AsianDrama")
+        };
         sort_and_dedup_episodes(&mut episodes);
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_movie { "Movie".into() } else { "AsianDrama".into() },
+            tv_type,
             plot,
             poster_url: poster,
             year,

@@ -43,9 +43,13 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let type_text = select_first(card, ".type, .right", None).unwrap_or_default();
-            let tv_type = if type_text.to_ascii_lowercase().contains("movie") {
+            let type_text = select_first(card, ".type, .right", None)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if type_text.contains("movie") {
                 "AnimeMovie"
+            } else if type_text.contains("ova") {
+                "OVA"
             } else {
                 "Anime"
             };
@@ -87,6 +91,33 @@ impl Provider for AniKoto {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest Updated".into(),
+                    data: "filter?keyword=&type=&status%5B%5D=currently-airing&ep_min=&ep_max=&sort=latest-updated".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Airing".into(),
+                    data: "filter?keyword=&type=&status%5B%5D=currently-airing&ep_min=&ep_max=&sort=top-airing".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Most Popular".into(),
+                    data: "filter?keyword=&type=&sort=most-popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "filter?keyword=&type%5B%5D=movie&sort=latest-updated".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "OVA".into(),
+                    data: "filter?keyword=&type%5B%5D=ova&sort=latest-updated".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -108,7 +139,7 @@ impl Provider for AniKoto {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -139,6 +170,7 @@ impl Provider for AniKoto {
             None,
         );
         let is_movie = select_first(&html, "#w-info a[href*='/type/movie']", Some("href")).is_some();
+        let is_ova = select_first(&html, "#w-info a[href*='/type/ova']", Some("href")).is_some();
 
         let anime_id = select_first(&html, "#watch-main", Some("data-id"))
             .or_else(|| select_first(&html, "[data-id]", Some("data-id")))
@@ -173,7 +205,13 @@ impl Provider for AniKoto {
             }
         }
 
-        let tv_type = if is_movie { "AnimeMovie" } else { "Anime" };
+        let tv_type = if is_movie {
+            "AnimeMovie"
+        } else if is_ova {
+            "OVA"
+        } else {
+            "Anime"
+        };
         Ok(LoadResponse {
             name: title,
             url: url.into(),

@@ -8,7 +8,7 @@ const NAME: &str = "ToonHub4u";
 #[derive(Default)]
 pub struct ToonHub;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "li", Some("post-item"))
         .into_iter()
         .filter_map(|card| {
@@ -26,11 +26,12 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "a img", Some("data-src"))
                 .or_else(|| select_first(card, "a img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&raw_title, &href, default_type);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -110,8 +111,40 @@ impl Provider for ToonHub {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "hi".into(),
-            supported_types: vec!["Anime".into(), "Movie".into(), "TvSeries".into()],
+            supported_types: vec![
+                "Anime".into(),
+                "Cartoon".into(),
+                "Movie".into(),
+                "TvSeries".into(),
+            ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Anime Series".into(),
+                    data: "category/anime/anime-series".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Anime Movies".into(),
+                    data: "category/anime/anime-movies".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Cartoon Series".into(),
+                    data: "category/cartoon/cartoon-series".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Cartoon Movies".into(),
+                    data: "category/cartoon/cartoon-movies".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Latest Anime".into(),
+                    data: "category/anime".into(),
+                    horizontal_images: true,
+                },
+            ],
         }
     }
 
@@ -121,9 +154,20 @@ impl Provider for ToonHub {
         } else {
             req.data.trim_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}/page/{page}/");
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}/")
+        };
+        let default_type = if path.contains("movie") {
+            "Movie"
+        } else if path.contains("cartoon") {
+            "Cartoon"
+        } else {
+            "Anime"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -132,7 +176,7 @@ impl Provider for ToonHub {
                     req.name
                 },
                 list,
-                is_horizontal_images: true,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -141,7 +185,7 @@ impl Provider for ToonHub {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -206,16 +250,16 @@ impl Provider for ToonHub {
                     ..Default::default()
                 });
             }
-            "Movie"
+            "Movie".to_string()
         } else {
-            "TvSeries"
+            detect_tv_type(&raw_title, url, "Anime")
         };
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type,
             plot,
             poster_url: poster,
             episodes,

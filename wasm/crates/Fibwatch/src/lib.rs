@@ -8,7 +8,7 @@ const NAME: &str = "FibWatch";
 #[derive(Default)]
 pub struct Fibwatch;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("video-thumb"))
         .into_iter()
         .filter_map(|card| {
@@ -19,11 +19,12 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("src"))
                 .or_else(|| select_first(card, "img", Some("data-src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, default_type);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -53,6 +54,13 @@ impl Provider for Fibwatch {
             lang: "bn".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Trending Videos".into(), data: "videos/trending".into(), horizontal_images: true },
+                MainPageRequest { name: "Latest Videos".into(), data: "videos/latest".into(), horizontal_images: true },
+                MainPageRequest { name: "Top Videos".into(), data: "videos/top".into(), horizontal_images: true },
+                MainPageRequest { name: "Movies".into(), data: "videos/category/1".into(), horizontal_images: true },
+                MainPageRequest { name: "Web Series".into(), data: "videos/category/2".into(), horizontal_images: true },
+            ],
         }
     }
 
@@ -63,8 +71,14 @@ impl Provider for Fibwatch {
             req.data.trim_start_matches('/')
         };
         let url = format!("{MAIN_URL}/{path}?page_id={page}");
+        let default_type = if req.name.to_ascii_lowercase().contains("series") || path.ends_with("/2") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -73,9 +87,9 @@ impl Provider for Fibwatch {
                     req.name
                 },
                 list,
-                is_horizontal_images: true,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -83,7 +97,7 @@ impl Provider for Fibwatch {
         let q = url_encode(query);
         let url = format!("{MAIN_URL}/search?keyword={q}&page_id={page}");
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {

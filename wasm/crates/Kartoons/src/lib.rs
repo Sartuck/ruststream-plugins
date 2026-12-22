@@ -38,7 +38,13 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
                 .get("type")
                 .and_then(|v| v.as_str())
                 .unwrap_or("show");
-            let is_movie = kind.eq_ignore_ascii_case("movie");
+            let tv_type = match kind.to_ascii_lowercase().as_str() {
+                "movie" => "Movie",
+                "anime" => "Anime",
+                "series" | "tv" | "tvseries" => "TvSeries",
+                _ => "Cartoon",
+            };
+            let is_movie = tv_type == "Movie";
             let url = if is_movie {
                 format!("{MAIN_URL}/api/movies/{slug}")
             } else {
@@ -54,11 +60,7 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
                 name: title,
                 url,
                 api_name: NAME.into(),
-                tv_type: if is_movie {
-                    "Movie".into()
-                } else {
-                    "Cartoon".into()
-                },
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -74,6 +76,28 @@ impl Provider for Kartoons {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Shows".into(),
+                    data: "api/shows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "api/movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Shows".into(),
+                    data: "api/shows?sort=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "api/shows?type=anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -95,7 +119,7 @@ impl Provider for Kartoons {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -162,6 +186,7 @@ impl Provider for Kartoons {
             }
         }
 
+        let kind = data.get("type").and_then(|v| v.as_str()).unwrap_or("");
         let tv_type = if episodes.is_empty() {
             if let Some(id) = data.get("_id").or_else(|| data.get("id")).and_then(|v| v.as_str()) {
                 episodes.push(Episode {
@@ -173,6 +198,8 @@ impl Provider for Kartoons {
                 });
             }
             "Movie"
+        } else if kind.eq_ignore_ascii_case("anime") {
+            "Anime"
         } else {
             "Cartoon"
         };

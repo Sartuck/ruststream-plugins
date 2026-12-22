@@ -18,7 +18,15 @@ fn parse_titles(json_str: &str) -> Vec<SearchResponse> {
         let title = item.get("name").or_else(|| item.get("title")).and_then(|v| v.as_str())?.to_string();
         let id = item.get("id").map(|v| v.to_string().trim_matches('"').to_string())?;
         let poster = item.get("poster").and_then(|v| v.as_str()).map(|s| fix_url(MAIN_URL, s));
-        let is_series = item.get("is_series").and_then(|v| v.as_bool()).unwrap_or(false);
+        let is_series = item
+            .get("is_series")
+            .and_then(|v| v.as_bool())
+            .unwrap_or_else(|| {
+                item.get("type")
+                    .and_then(|v| v.as_str())
+                    .map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv"))
+                    .unwrap_or(false)
+            });
         let year = item.get("year").and_then(|v| v.as_i64()).map(|y| y as i32)
             .or_else(|| extract_year(&title));
         Some(SearchResponse {
@@ -41,6 +49,33 @@ impl Provider for ObejrzyjTo {
             lang: "pl".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Now Playing".into(),
+                    data: "api/v1/channel/now-playing".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Movies".into(),
+                    data: "api/v1/channel/popular-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular TV".into(),
+                    data: "api/v1/channel/popular-tv".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "api/v1/channel/top-rated-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "api/v1/channel/trending".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -52,7 +87,7 @@ impl Provider for ObejrzyjTo {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Now Playing".into() } else { req.name },
                 list: parse_titles(&body),
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

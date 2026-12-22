@@ -16,11 +16,27 @@ impl Provider for OnePace {
             lang: "en".into(),
             supported_types: vec!["Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "One Pace Arcs".into(),
+                    data: "watch".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
-    fn get_main_page(&self, _page: u32, _req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let url = format!("{MAIN_URL}/watch/");
+    fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
+        let path = if req.data.is_empty() {
+            "watch"
+        } else {
+            req.data.trim_matches('/')
+        };
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}/")
+        };
         let html = host::http_get(&url)?;
         let mut list = Vec::new();
         for a in extract_blocks(&html, "a", Some("href=")) {
@@ -41,9 +57,9 @@ impl Provider for OnePace {
         }
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: "One Pace Arcs".into(),
+                name: if req.name.is_empty() { "One Pace Arcs".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: false,
         })
@@ -58,6 +74,7 @@ impl Provider for OnePace {
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
         let html = host::http_get(url)?;
         let title = select_first(&html, "h1", None).unwrap_or_else(|| "One Pace".into());
+        let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "meta[name=description]", Some("content"));
         let slug = url.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
         let eps_json = host::http_get(&format!("{MAIN_URL}/wp-json/dgt/v1/episodes?series={slug}")).unwrap_or_default();
@@ -66,12 +83,17 @@ impl Provider for OnePace {
             for (idx, ep) in arr.iter().enumerate() {
                 let ep_url = ep.get("url").or_else(|| ep.get("link")).and_then(|v| v.as_str()).unwrap_or(url);
                 let ep_name = ep.get("title").and_then(|v| v.as_str()).map(str::to_string);
+                let s_num = ep.get("season").and_then(|v| v.as_u64()).map(|n| n as u32)
+                    .or_else(|| ep_name.as_deref().and_then(parse_season_number))
+                    .unwrap_or(1);
+                let e_num = ep.get("episode").and_then(|v| v.as_u64()).map(|n| n as u32)
+                    .or_else(|| ep_name.as_deref().and_then(parse_episode_number))
+                    .unwrap_or((idx + 1) as u32);
                 episodes.push(Episode {
                     data: fix_url(MAIN_URL, ep_url),
                     name: ep_name,
-                    season: Some(1),
-                    episode: Some((idx + 1) as u32),
-                    ..Default::default()
+                    season: Some(s_num),
+                    episode: Some(e_num),
                 });
             }
         }
@@ -81,8 +103,9 @@ impl Provider for OnePace {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
         Ok(LoadResponse {
             name: title,
@@ -90,6 +113,7 @@ impl Provider for OnePace {
             api_name: NAME.into(),
             tv_type: "Anime".into(),
             plot,
+            poster_url: poster,
             episodes,
             ..Default::default()
         })

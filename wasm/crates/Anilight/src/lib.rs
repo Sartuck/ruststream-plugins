@@ -38,6 +38,14 @@ fn pick_poster(v: &Value) -> Option<String> {
         .map(|s| fix_url(MAIN_URL, s))
 }
 
+fn map_format(raw: Option<&str>) -> &'static str {
+    match raw.unwrap_or_default().to_ascii_uppercase().as_str() {
+        "MOVIE" => "AnimeMovie",
+        "OVA" => "OVA",
+        _ => "Anime",
+    }
+}
+
 fn parse_media_list(body: &str) -> (Vec<SearchResponse>, bool) {
     let Ok(val) = serde_json::from_str::<Value>(body) else {
         return (vec![], false);
@@ -55,11 +63,16 @@ fn parse_media_list(body: &str) -> (Vec<SearchResponse>, bool) {
                 .filter_map(|item| {
                     let title = pick_title(item)?;
                     let slug = item.get("slug").and_then(|v| v.as_str())?;
+                    let tv_type = map_format(
+                        item.get("format")
+                            .or_else(|| item.get("type"))
+                            .and_then(|v| v.as_str()),
+                    );
                     Some(SearchResponse {
                         name: title,
                         url: format!("{API_URL}/api/anime/{slug}"),
                         api_name: NAME.into(),
-                        tv_type: "Anime".into(),
+                        tv_type: tv_type.into(),
                         poster_url: pick_poster(item),
                         ..Default::default()
                     })
@@ -78,6 +91,33 @@ impl Provider for Anilight {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "sort=TRENDING_DESC".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "sort=POPULARITY_DESC".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "sort=SCORE_DESC".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "sort=UPDATED_AT_DESC".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "format=MOVIE&sort=POPULARITY_DESC".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -94,7 +134,7 @@ impl Provider for Anilight {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -177,11 +217,17 @@ impl Provider for Anilight {
             }
         }
 
+        let tv_type = map_format(
+            detail
+                .get("format")
+                .or_else(|| detail.get("type"))
+                .and_then(|v| v.as_str()),
+        );
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

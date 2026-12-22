@@ -8,7 +8,34 @@ const NAME: &str = "Kisskh";
 #[derive(Default)]
 pub struct KisskhProvider;
 
-fn parse_media_list(arr: &[Value]) -> Vec<SearchResponse> {
+fn map_kisskh_type(item: &Value, default_type: &str) -> String {
+    if let Some(t) = item.get("type").and_then(|v| v.as_str()) {
+        let lower = t.to_ascii_lowercase();
+        if lower.contains("anime") {
+            return "Anime".into();
+        }
+        if lower.contains("movie") {
+            return "Movie".into();
+        }
+        if lower.contains("hollywood") || lower.contains("series") || lower.contains("tv") {
+            return "TvSeries".into();
+        }
+        if lower.contains("drama") {
+            return "AsianDrama".into();
+        }
+    }
+    if let Some(t_id) = item.get("type").and_then(|v| v.as_i64()) {
+        return match t_id {
+            2 => "Movie".into(),
+            3 => "Anime".into(),
+            4 => "TvSeries".into(),
+            _ => default_type.into(),
+        };
+    }
+    default_type.into()
+}
+
+fn parse_media_list(arr: &[Value], default_type: &str) -> Vec<SearchResponse> {
     arr.iter()
         .filter_map(|item| {
             let id = item.get("id").and_then(|v| v.as_u64())?;
@@ -17,12 +44,15 @@ fn parse_media_list(arr: &[Value]) -> Vec<SearchResponse> {
                 .get("thumbnail")
                 .and_then(|v| v.as_str())
                 .map(|p| fix_url(MAIN_URL, p));
+            let tv_type = map_kisskh_type(item, default_type);
+            let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/api/DramaList/Drama/{id}?isq=false"),
                 api_name: NAME.into(),
-                tv_type: "AsianDrama".into(),
+                tv_type,
                 poster_url: poster,
+                year,
                 ..Default::default()
             })
         })
@@ -35,8 +65,45 @@ impl Provider for KisskhProvider {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["AsianDrama".into(), "Anime".into()],
+            supported_types: vec!["AsianDrama".into(), "Anime".into(), "Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "&type=0&sub=0&country=0&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "&type=0&sub=0&country=0&status=0&order=1".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "K-Drama".into(),
+                    data: "&type=1&sub=0&country=2&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "C-Drama".into(),
+                    data: "&type=1&sub=0&country=1&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "&type=3&sub=0&country=0&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "&type=2&sub=0&country=0&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "&type=4&sub=0&country=0&status=0&order=2".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -46,19 +113,28 @@ impl Provider for KisskhProvider {
         } else {
             req.data.as_str()
         };
+        let default_type = if query.contains("type=3") {
+            "Anime"
+        } else if query.contains("type=2") {
+            "Movie"
+        } else if query.contains("type=4") {
+            "TvSeries"
+        } else {
+            "AsianDrama"
+        };
         let url = format!("{MAIN_URL}/api/DramaList/List?page={page}{query}");
         let body = host::http_get(&url)?;
         let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
         let list = val
             .get("data")
             .and_then(|v| v.as_array())
-            .map(|a| parse_media_list(a))
+            .map(|a| parse_media_list(a, default_type))
             .unwrap_or_default();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -68,7 +144,7 @@ impl Provider for KisskhProvider {
         let url = format!("{MAIN_URL}/api/DramaList/Search?q={}&type=0", url_encode(query));
         let body = host::http_get(&url)?;
         let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
-        let list = val.as_array().map(|a| parse_media_list(a)).unwrap_or_default();
+        let list = val.as_array().map(|a| parse_media_list(a, "AsianDrama")).unwrap_or_default();
         Ok(list)
     }
 
@@ -118,11 +194,13 @@ impl Provider for KisskhProvider {
         }
         sort_and_dedup_episodes(&mut episodes);
 
+        let tv_type = map_kisskh_type(&val, "AsianDrama");
+
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "AsianDrama".into(),
+            tv_type,
             plot,
             poster_url: poster,
             year,

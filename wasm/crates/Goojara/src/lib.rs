@@ -18,7 +18,7 @@ fn default_headers() -> HashMap<String, String> {
     h
 }
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut out = Vec::new();
     let container = select_first(html, "#xbrd > div:nth-child(4)", None);
     let _ = container;
@@ -29,14 +29,16 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
         let Some(href) = select_first(card, "a", Some("href")) else {
             continue;
         };
+        let full_href = fix_url(MAIN_URL, &href);
         let poster = select_first(card, "img", Some("data-src"))
             .or_else(|| select_first(card, "img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
+        let tv_type = detect_tv_type(&title, &full_href, default_type);
         out.push(SearchResponse {
             name: title,
-            url: fix_url(MAIN_URL, &href),
+            url: full_href,
             api_name: NAME.into(),
-            tv_type: "Movie".into(),
+            tv_type,
             poster_url: poster,
             ..Default::default()
         });
@@ -50,8 +52,35 @@ impl Provider for Goojara {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Movie".into(), "TvSeries".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recently Updated Movies".into(),
+                    data: "watch-movies-recent".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Movies".into(),
+                    data: "watch-movies-popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Recently Updated Series".into(),
+                    data: "watch-series-recent".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular Series".into(),
+                    data: "watch-series-popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "watch-anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -62,8 +91,15 @@ impl Provider for Goojara {
             req.data.trim_start_matches('/')
         };
         let url = format!("{MAIN_URL}/{path}?p={page}");
+        let default_type = if path.contains("series") {
+            "TvSeries"
+        } else if path.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_request("GET", &url, Some(default_headers()), None)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -72,7 +108,7 @@ impl Provider for Goojara {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -91,12 +127,14 @@ impl Provider for Goojara {
             let Some(href) = select_first(block, "a", Some("href")) else {
                 continue;
             };
+            let full_href = fix_url(MAIN_URL, &href);
             let title = select_first(block, "a", None).unwrap_or_else(|| "Untitled".into());
+            let tv_type = detect_tv_type(&title, &full_href, "Movie");
             out.push(SearchResponse {
                 name: title,
-                url: fix_url(MAIN_URL, &href),
+                url: full_href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 ..Default::default()
             });
         }
@@ -142,16 +180,16 @@ impl Provider for Goojara {
                 season: Some(1),
                 episode: Some(1),
             });
-            "Movie"
+            "Movie".into()
         } else {
-            "TvSeries"
+            detect_tv_type(&title, url, "TvSeries")
         };
 
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type,
             plot,
             poster_url: poster,
             year,

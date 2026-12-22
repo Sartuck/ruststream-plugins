@@ -19,7 +19,7 @@ fn get_img(card: &str, sel: &str) -> Option<String> {
         .map(|p| fix_url(MAIN_URL, &p))
 }
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
@@ -27,11 +27,19 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "h3 a", None))?;
             let href = fix_url(MAIN_URL, &select_first(card, "h3 > a", Some("href"))?);
             let poster = get_img(card, "img");
+            let lower = format!("{title} {href} {card}").to_ascii_lowercase();
+            let tv_type = if lower.contains("movie") {
+                "Movie"
+            } else if lower.contains("cartoon") {
+                "Cartoon"
+            } else {
+                default_type
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -47,6 +55,12 @@ impl Provider for DoraBash {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Seasons".into(), data: "anime-type/tv".into(), horizontal_images: false },
+                MainPageRequest { name: "Movies".into(), data: "anime-type/movie".into(), horizontal_images: false },
+                MainPageRequest { name: "Latest".into(), data: "anime".into(), horizontal_images: false },
+                MainPageRequest { name: "Cartoons".into(), data: "anime-type/cartoon".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -61,8 +75,16 @@ impl Provider for DoraBash {
         } else {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
+        let default_type = if path.contains("movie") {
+            "Movie"
+        } else if path.contains("cartoon") {
+            "Cartoon"
+        } else {
+            "Anime"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -71,9 +93,9 @@ impl Provider for DoraBash {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -85,7 +107,7 @@ impl Provider for DoraBash {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -181,11 +203,18 @@ impl Provider for DoraBash {
             }
         }
 
+        sort_and_dedup_episodes(&mut episodes);
+        let tv_type = if type_str.to_ascii_lowercase().contains("cartoon") {
+            "Cartoon"
+        } else {
+            "Anime"
+        };
+
         Ok(LoadResponse {
             name: title,
             url: target_url,
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             year,

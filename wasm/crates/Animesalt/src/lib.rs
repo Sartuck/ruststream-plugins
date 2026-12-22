@@ -20,11 +20,20 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "img", Some("data-lazy-src")))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let href_low = href.to_ascii_lowercase();
+            let card_low = card.to_ascii_lowercase();
+            let tv_type = if href_low.contains("/movies/") || card_low.contains("movie") {
+                "Movie"
+            } else if href_low.contains("/cartoon/") || card_low.contains("cartoon") {
+                "Cartoon"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -64,6 +73,28 @@ impl Provider for Animesalt {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "Anime".into(), "Cartoon".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "On-Air Shows".into(),
+                    data: "category/status/ongoing".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "series/?type=anime".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Cartoon".into(),
+                    data: "series/?type=cartoon".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -71,7 +102,7 @@ impl Provider for Animesalt {
         let data = if req.data.is_empty() {
             "category/status/ongoing"
         } else {
-            req.data.trim_start_matches('/')
+            req.data.trim_matches('/')
         };
         let url = if let Some((left, right)) = data.split_once("/?type=") {
             format!("{MAIN_URL}/{left}/page/{page}/?type={right}")
@@ -84,7 +115,7 @@ impl Provider for Animesalt {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "On-Air Shows".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -125,14 +156,20 @@ impl Provider for Animesalt {
             }
             let ep_name = select_first(ep_html, "header h2", None)
                 .or_else(|| select_first(ep_html, "span.num-epi", None));
+            let (s, e) = ep_name
+                .as_deref()
+                .map(parse_season_episode)
+                .unwrap_or((None, None));
+            let (s_url, e_url) = parse_season_episode(&href);
             episodes.push(Episode {
                 data: fix_url(MAIN_URL, &href),
                 name: ep_name,
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
+                season: s.or(s_url).or(Some(1)),
+                episode: e.or(e_url).or(Some((idx + 1) as u32)),
                 ..Default::default()
             });
         }
+        sort_and_dedup_episodes(&mut episodes);
 
         let is_movie = episodes.is_empty();
         if is_movie {

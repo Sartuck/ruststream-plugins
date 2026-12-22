@@ -200,13 +200,26 @@ fn parse_subjects(json_str: &str) -> Vec<SearchResponse> {
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
             let st = item.get("subjectType").and_then(|v| v.as_i64()).unwrap_or(1);
-            let tv_type = if st == 2 { "TvSeries" } else { "Movie" };
+            let genre = item.get("genre").and_then(|v| v.as_str()).unwrap_or("");
+            let tv_type = if st == 2 {
+                "TvSeries"
+            } else if genre.to_ascii_lowercase().contains("anime") {
+                "Anime"
+            } else {
+                "Movie"
+            };
+            let year = item
+                .get("releaseDate")
+                .and_then(|v| v.as_str())
+                .and_then(|s| s.get(..4))
+                .and_then(|y| y.parse::<i32>().ok());
             Some(SearchResponse {
                 name: title,
                 url: id.to_string(),
                 api_name: NAME.into(),
                 tv_type: tv_type.into(),
                 poster_url: poster,
+                year,
                 ..Default::default()
             })
         })
@@ -219,8 +232,40 @@ impl Provider for MovieBoxProvider {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "hi".into(),
-            supported_types: vec!["Movie".into(), "TvSeries".into(), "Live".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into(), "Live".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending Movies".into(),
+                    data: "r|0|9167640870324258216".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Trending TV Shows".into(),
+                    data: "r|1|9167640870324258216".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "c|1".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "c|2".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Series".into(),
+                    data: "c|3".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "c|4".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -263,7 +308,7 @@ impl Provider for MovieBoxProvider {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

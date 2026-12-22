@@ -9,7 +9,7 @@ const NAME: &str = "PMSM";
 #[derive(Default)]
 pub struct Pmsm;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut results = Vec::new();
     for card in extract_blocks(html, "div", Some("item-box")) {
         let Some(href) = select_first(card, "a", Some("href")) else {
@@ -29,16 +29,16 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             .or_else(|| select_first(card, "img", Some("src")))
             .map(|p| fix_url(MAIN_URL, &p));
         let full_url = fix_url(MAIN_URL, &href);
-        let tv_type = if full_url.contains("/tvshows/") {
-            "TvSeries"
+        let tv_type = if full_url.contains("/tvshows/") || full_url.contains("/series/") {
+            "TvSeries".into()
         } else {
-            "Movie"
+            detect_tv_type(&title, &full_url, default_type)
         };
         results.push(SearchResponse {
             name: title,
             url: full_url,
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type,
             poster_url: poster,
             ..Default::default()
         });
@@ -54,6 +54,23 @@ impl Provider for Pmsm {
             lang: "id".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "trending".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "tvshows".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -63,23 +80,33 @@ impl Provider for Pmsm {
         } else {
             req.data.trim_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}/page/{page}");
+        let url = if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
+        } else {
+            format!("{MAIN_URL}/{path}/page/{page}/")
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let default_type = if path.contains("tvshow") || path.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -104,27 +131,37 @@ impl Provider for Pmsm {
                 continue;
             }
             let ep_num = select_first(ep_html, "span.ep-num", None)
-                .and_then(|s| s.parse::<u32>().ok())
+                .and_then(|s| parse_episode_number(&s).or_else(|| s.parse::<u32>().ok()))
                 .unwrap_or((idx + 1) as u32);
             let ep_title = select_first(ep_html, "span.ep-title", None);
+            let full_ep = fix_url(MAIN_URL, &href);
+            let s_num = ep_title
+                .as_deref()
+                .and_then(parse_season_number)
+                .or_else(|| parse_season_number(&full_ep))
+                .unwrap_or(1);
             episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
+                data: full_ep,
                 name: ep_title,
-                season: Some(1),
+                season: Some(s_num),
                 episode: Some(ep_num),
-                ..Default::default()
             });
         }
 
-        let tv_type = if episodes.is_empty() { "Movie" } else { "TvSeries" };
+        let tv_type = if !episodes.is_empty() || url.contains("/tvshows/") || url.contains("/series/") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
 
         Ok(LoadResponse {

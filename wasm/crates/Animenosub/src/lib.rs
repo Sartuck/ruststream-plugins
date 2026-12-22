@@ -17,9 +17,13 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "div.bsx > a img", Some("data-src"))
                 .or_else(|| select_first(card, "div.bsx > a img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let typez = select_first(card, "div.typez", None).unwrap_or_default();
-            let tv_type = if typez.eq_ignore_ascii_case("Movie") {
+            let typez = select_first(card, "div.typez", None)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if typez.contains("movie") {
                 "AnimeMovie"
+            } else if typez.contains("ova") {
+                "OVA"
             } else {
                 "Anime"
             };
@@ -49,8 +53,35 @@ impl Provider for Animenosub {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Anime".into(), "AnimeMovie".into()],
+            supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "anime/?status=&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Ongoing".into(),
+                    data: "anime/?status=ongoing&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "anime/?status=&type=&order=popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Completed".into(),
+                    data: "anime/?status=completed&type=&order=update".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "anime/?status=&type=movie&order=update".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -58,16 +89,17 @@ impl Provider for Animenosub {
         let path = if req.data.is_empty() {
             "anime/?status=&type=&order=update"
         } else {
-            req.data.as_str()
+            req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{path}&page={page}");
+        let sep = if path.contains('?') { '&' } else { '?' };
+        let url = format!("{MAIN_URL}/{path}{sep}page={page}");
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -94,6 +126,7 @@ impl Provider for Animenosub {
         let plot = select_first(&html, "div.entry-content", None);
         let spe = select_first(&html, ".spe", None).unwrap_or_default();
         let is_movie = spe.contains("Movie");
+        let is_ova = spe.contains("OVA");
 
         let mut episodes = Vec::new();
         let list_html = extract_blocks(&html, "div", Some("eplister"))
@@ -135,11 +168,18 @@ impl Provider for Animenosub {
             });
         }
 
+        let tv_type = if is_movie {
+            "AnimeMovie"
+        } else if is_ova {
+            "OVA"
+        } else {
+            "Anime"
+        };
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: if is_movie { "AnimeMovie" } else { "Anime" }.into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

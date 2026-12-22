@@ -2,9 +2,9 @@
   {
     "name": "AllMovieLand",
     "internalName": "AllMovieLandProvider",
-    "version": 25,
+    "version": 26,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AllMovieLandProvider.wasm",
-    "sha256": "3a25c45e365d9e89aef79adf30499c1c71fdf12b69a36cccb65d321cfe4c746a",
+    "sha256": "68202929e3f089a4c166b2d3cb8e9d96461d5983028883c1cd49a800e307a1c7",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -15,15 +15,15 @@
     "description": "Indian MultiLanguage Provider (Mostly Hindi)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Anichi",
     "internalName": "Anichi",
-    "version": 31,
+    "version": 32,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anichi.wasm",
-    "sha256": "ea5b9047d899568be2232e3d7088de890010ab072780d473172d4f098fa41ee6",
+    "sha256": "8e9b102b110cb2addfeeb4678661eaafc68259fb8a47bda0d435baa8790368d2",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -35,15 +35,15 @@
     "description": "AllManga/Mkissa Source",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Anikage",
     "internalName": "Anikage",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anikage.wasm",
-    "sha256": "f5232a98ad02f89a9d2b37a24b14e13bde9b5be65066fab9f60d596b37497ec9",
+    "sha256": "aaa5d1931188d5cc9339bda3a5ba4553d36bdb91cc66af9fde9c0dd4dbfff507",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -55,15 +55,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AniKoto",
     "internalName": "AniKoto",
-    "version": 7,
+    "version": 8,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniKoto.wasm",
-    "sha256": "46179bbc0e02c13d0150bff9e467d65e6815b6e8c43d31b351d304e627cda190",
+    "sha256": "7628de3748db73ce6c846d0cf74dbdd03ac5de24bdcb906d5bc7c0adf6100c61",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -75,15 +75,15 @@
     "description": "AniKoto",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Anilight",
     "internalName": "Anilight",
-    "version": 4,
+    "version": 5,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anilight.wasm",
-    "sha256": "1387ec6ff6643e0b8b612e0bf445d0ff3ce89c31e427cb5da7f7b7b6a8c0cc0a",
+    "sha256": "0fe8c8614978c715d38d9dda88b9b177bf46d169a3cb2bcda03d1cf2412c5542",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -95,15 +95,15 @@
     "description": "Anilight Anime Provider",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AnimeAv1",
     "internalName": "Animeav1",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animeav1.wasm",
-    "sha256": "708c8249306b2bb9d32df98200eccdbe9d1eb26d975dbea395ffe959e6b2b337",
+    "sha256": "7b894d209b9597c50db16eab5e2ab777947d5daad20289bcdfc15aef5bef0006",
     "status": 1,
     "language": "es-mx",
     "tvTypes": [
@@ -115,15 +115,15 @@
     "description": "(Mexican) Anime Extension",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Animecloud",
     "internalName": "AnimeCloud",
-    "version": 11,
+    "version": 12,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimeCloud.wasm",
-    "sha256": "063244fececb66c9f9d3563a9420816269fd4a0f7c7fae1fbd95c6cf4cfc46b9",
+    "sha256": "fc0ff190ed2ebca842e9d193dc80f81d976dc8c229a1e191c3c35ce7788f1e37",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -134,15 +134,15 @@
     "description": "German (Lang) Anime",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Anime Dekho",
     "internalName": "AnimeDekhoProvider",
-    "version": 73,
+    "version": 74,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimeDekhoProvider.wasm",
-    "sha256": "11501d4552eeeecf7d8d0f8474f5ce6ca5a67e4d89bf41498c344a764625d7ca",
+    "sha256": "5ec62aaf8c9e644a07fd658da7fffd32299b6ed01a125e56962ca21498c1383e",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -156,15 +156,15 @@
     "description": "Includes AnimeDekho,OnePace(DUB,SUB) and HindiSubAnime",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AnimeDubHindi",
     "internalName": "Animedubhindi",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animedubhindi.wasm",
-    "sha256": "5b523021fe9601661d636a0a1cc8b2231728f0da65a113d314ab6ce7b3bd3793",
+    "sha256": "06bb2144f06a92b6f88bcde4396fb652e863b08fc60938dfafc63c58d4d7fbee",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -175,15 +175,15 @@
     "description": "Anime in Multi Lang",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Animekhor",
     "internalName": "Animekhor",
-    "version": 13,
+    "version": 14,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animekhor.wasm",
-    "sha256": "832284bb4f6c9d781fb1696f2fe9309e14e3aa9c03630ae90ad84596f68b14c3",
+    "sha256": "9f9cd042ea88b57c4dce99b2d6ffbf80529fbd459175d2697cb27e99b102368c",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -193,15 +193,15 @@
     "description": "Anime and Movies includes (Donghuaword)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Animenosub",
     "internalName": "Animenosub",
-    "version": 13,
+    "version": 14,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animenosub.wasm",
-    "sha256": "c844457dab10d1d242e0b2d1d164377f4555b1d465c61d701c547bfcbcda7ba4",
+    "sha256": "713552e62d1a9f61175dce8068cd09a4a3cbeb311a99df508aee69ea031aba60",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -212,15 +212,15 @@
     "description": "Anime and Movies",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AnimePahe",
     "internalName": "AnimePahe",
-    "version": 62,
+    "version": 63,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimePahe.wasm",
-    "sha256": "e2973ccc79723355f7d530dd5dc306c91a83cf402e2aa7cdbc73af247b36b11e",
+    "sha256": "9fe6916cfeee25738446991f6c0613ba432e6babb095f3ae68212e557a30a9e6",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -232,15 +232,15 @@
     "description": "Animes (SUB/DUB)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Animesalt",
     "internalName": "Animesalt",
-    "version": 18,
+    "version": 19,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animesalt.wasm",
-    "sha256": "ce2c61632fda4c09b89c04a5b074a475c292484e2c389a8394845b2d1ebbf632",
+    "sha256": "09311a31e1f0b7a10ae3b5319f0f4b8eb017fad00fe352274b792af929706a3f",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -252,15 +252,15 @@
     "description": "Anime/Cartoon in Hindi",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Animexin",
     "internalName": "Animexin",
-    "version": 25,
+    "version": 26,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animexin.wasm",
-    "sha256": "765ac1f09f7261c6bb5891c4331552d85120238aeca39d7d85308da686cf5d4d",
+    "sha256": "86b7b8a0d894fcde956faef9f7559cb4f61e4615a58ec539795ee4e5cba60658",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -271,15 +271,15 @@
     "description": "Anime and Movies",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AniPm",
     "internalName": "AniPm",
-    "version": 2,
+    "version": 3,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniPm.wasm",
-    "sha256": "b70de96319030b1e7377ccd329c0ae8de689d135d5199ac092240d496f5819b0",
+    "sha256": "3ac2f2dffcbdf7137a4061aaa932fb2c0ea681b1b2ac66b01244ca1df54f4fb1",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -291,15 +291,15 @@
     "description": "AniPm - Watch Anime Online Free",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AniSnatch",
     "internalName": "AniSnatch",
-    "version": 2,
+    "version": 3,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniSnatch.wasm",
-    "sha256": "09023e63b456c22c31562271d36cdb3078f1d1ddb0a71d8cba9f417156d369e5",
+    "sha256": "07160aaaa63eed1a07285e6fee727cf76fc3e44bf33de9fd86b9de36ce8400b9",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -311,15 +311,15 @@
     "description": "AniSnatch - Watch Anime Online Free",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "AniVortex",
     "internalName": "AniVortex",
-    "version": 16,
+    "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniVortex.wasm",
-    "sha256": "073d315c16f1bbcb2357039bfd2c010e68b951dfca7540e763efc1123dcbc0ce",
+    "sha256": "e128204812584bf09f739550dc5f71537b2caff056676f76ffb7129ba06096a9",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -330,18 +330,18 @@
       "Cartoon"
     ],
     "iconUrl": "https://anivortex.in/images/anivortex_logo_transparent.webp",
-    "description": "AniVortex — Anime, movies & TV series streaming",
+    "description": "AniVortex â€” Anime, movies & TV series streaming",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Aniworld",
     "internalName": "Aniworld",
-    "version": 26,
+    "version": 27,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Aniworld.wasm",
-    "sha256": "cbd95b1de176e9e5804ad0030a8cb1787e7d4ea90938c0e86f3fe6979f0ef422",
+    "sha256": "36ca1c03732ebed6f6a9cbb37646a705cc0e6f20aa5e22d9563f599675aa9c3e",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -354,15 +354,15 @@
     "description": "Include: Aniworld & Serienstream (optional login under Extension Settings)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Anizone",
     "internalName": "Anizone",
-    "version": 16,
+    "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anizone.wasm",
-    "sha256": "6590c28927ad591c86650ab2f84cbb9dc6ea4a9f38af3c9cd60521482b1e0416",
+    "sha256": "f97c27e930a300993f7bb3a3af4e798c9286a764f3c61818b76fd4ff77b458d5",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -373,15 +373,15 @@
     "description": "Anizone.to streams latest anime content in multiple language.",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "BanglaPlex",
     "internalName": "BanglaPlex",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/BanglaPlex.wasm",
-    "sha256": "44720cdb867d767ac66855c9e6870cb90c36763afdaeec660c99101eecf80782",
+    "sha256": "72bb6e8f7fb00951d8088ce03f99e30afad2a256935a694b11b1564c09950054",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -392,15 +392,15 @@
     "description": "BanglaPlex",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Chikianimation",
     "internalName": "Chikianimation",
-    "version": 2,
+    "version": 3,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Chikianimation.wasm",
-    "sha256": "a05f769efc3d8c0ecc0414be551ecf97d04c7f25609336d50fbe3e56351ec490",
+    "sha256": "57c7fd617924a665edcced0b4b0a9860d2841f8e30ba68f6a97c03941de9cc4d",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -411,15 +411,15 @@
     "description": "English anime and donghua from chikianimation.com",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Cinefreak",
     "internalName": "Cinefreak",
-    "version": 36,
+    "version": 37,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Cinefreak.wasm",
-    "sha256": "3cd73e1d9ebe6d7cbdb487ca0eb360d3a34fdf582f9e68a0e5c5a5016ff72438",
+    "sha256": "8bfe7c20255c9bfa26c0191e4343e898f318ea4c965ab5853e81b109fd003c14",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -431,15 +431,15 @@
     "description": "Bangla/Hindi Movies/Series",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Cinemacity",
     "internalName": "Cinemacity",
-    "version": 32,
+    "version": 33,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Cinemacity.wasm",
-    "sha256": "562ea60dc4af230a31cd1748d3dc81b7f0ee221f0debe9f410527966adc21489",
+    "sha256": "1c08cdb8188f4cdbd55e4c57f5f3e151f7778d337ea1a2dc500662c72ba7ebaf",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -450,15 +450,15 @@
     "description": "Watch Movies & TvSeries (Multi-Lang/Audio)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Coflix",
     "internalName": "Coflix",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Coflix.wasm",
-    "sha256": "a560cbf1d219e9fdb319e4d1bb92978b809fdb4566748fa40c38d276975c4fb6",
+    "sha256": "dafa89dbfdeb55f85ff4a897318805006ccb88b19dc2d61ffb4807058bacba9b",
     "status": 1,
     "language": "fr",
     "tvTypes": [
@@ -470,33 +470,15 @@
     "description": "Movies,Series and Anime French Extension ",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "Comix",
-    "internalName": "Comix",
-    "version": 9,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Comix.wasm",
-    "sha256": "24b5bce536b5e497d6636f2e4556c6fb35a56722de191f78797123303d456758",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "Others"
-    ],
-    "iconUrl": "https://comix.to/assets/uploads/35595e3de3c99889c1bd2c56f3e3714fc0c457.png",
-    "description": "Comix — Read Manga, Manhwa, and Comics directly in CloudStream with custom reader.",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Desicinemas",
     "internalName": "Desicinemas",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Desicinemas.wasm",
-    "sha256": "db37edc1568e530444d3b0ba4f4c2a65dd6cd6414e6bc6d4b9909a79fd9f877b",
+    "sha256": "c975b697462597730ab18695c6f49d0fc2a5d918f9e2bff2d26eb1ba787fa357",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -506,15 +488,15 @@
     "description": "Contains BollyZone",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Donghuastream",
     "internalName": "Donghuastream",
-    "version": 23,
+    "version": 24,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Donghuastream.wasm",
-    "sha256": "9b22ff706fe3f4ac503e12656a28645dbd2ea8c630ff6fbbbaab7436312fa87f",
+    "sha256": "591080ca96f634862b636302fba7aa9f1e7e2eefe3af6465f3de9557c6efa222",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -524,15 +506,15 @@
     "description": "Contains SeaTV (Chinese)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "DoraBash",
     "internalName": "DoraBash",
-    "version": 21,
+    "version": 22,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/DoraBash.wasm",
-    "sha256": "44ccfe0563aeceb41da40835b4776d6b7fdb811991466607c8dc5cbce3f98d2f",
+    "sha256": "9fcdfa9098256ce2a15adcf64bb390253b70cce14ef5d43a14b34bed5dca2111",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -544,15 +526,15 @@
     "description": "Doremon Show in Hindi",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Dudefilms",
     "internalName": "DudeFilms",
-    "version": 16,
+    "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/DudeFilms.wasm",
-    "sha256": "df72ed59e4772f47f5df6b096a0379c6a2abba0032fc290cf53d33d35f9a6516",
+    "sha256": "25f30eef0f54fbe71bd08fed1acfe87dc8687843195cc13c448f5cc699e7a964",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -563,15 +545,15 @@
     "description": "Watch Movies & TvSeries (Multi-Lang)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "FibWatch",
     "internalName": "Fibwatch",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Fibwatch.wasm",
-    "sha256": "136da94706387ebcfbb1f407402b434f4e31174b453de7484b2a3253ddfcf819",
+    "sha256": "5a45fbd3d7576b5ee64642fb69c4306314814cf200168fd543672da153faea8e",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -582,15 +564,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "5movierulz",
     "internalName": "Fivemovierulz",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Fivemovierulz.wasm",
-    "sha256": "35b7b82c62eb2ececb1a749e062a33d3b86d9488f9edc5e701dafd1d761bedbe",
+    "sha256": "8d7ef13321db94f0f35837e55080fa202d595c254acbaef82571b16b3f4cf980",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -600,15 +582,15 @@
     "description": "Movies & Series",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "4K HDHUB",
     "internalName": "FourKHDHub",
-    "version": 43,
+    "version": 44,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/FourKHDHub.wasm",
-    "sha256": "310061bbe433cd3a31f71c4864a1408baa7e0f52294f73ce45252cdd2783ccf1",
+    "sha256": "51516492497f29960860fe6797ac894ac94e17de8131424d3a3bf21e781dc7a1",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -619,7 +601,7 @@
     "description": "4K Movies Extension by HDHUB4U",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
@@ -634,7 +616,7 @@
       "Others"
     ],
     "iconUrl": "https://a.favicon.im/goldenaudiobooks.com?larger=true",
-    "description": "GoldenAudiobooks — Free online audiobooks streaming with chapter navigation.",
+    "description": "GoldenAudiobooks â€” Free online audiobooks streaming with chapter navigation.",
     "permissions": {
       "allowedDomains": [],
       "allowChallengeSolver": false
@@ -643,9 +625,9 @@
   {
     "name": "Goojara",
     "internalName": "Goojara",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Goojara.wasm",
-    "sha256": "e4315988c56634ca144c6e8957d74b73e032c401726a1317a0bd9ae0caa4cfdd",
+    "sha256": "66ebbdbfafed2be103ff4fab12fc27f7b109b03dffe5d287f371bcc7603aea50",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -656,15 +638,15 @@
     "description": "Movies and Series (Mostly 720p)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Gotaku",
     "internalName": "Gotaku",
-    "version": 3,
+    "version": 4,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Gotaku.wasm",
-    "sha256": "cf6bb676b8a502bd752ca506ef053301c29a52eda7ddc66bbb73abd892acefde",
+    "sha256": "87076e1984e65abb9c3d82bdf6b98ed1a1d0fc30420590e95c0e25051ccce4b9",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -676,15 +658,15 @@
     "description": "Gotaku Anime with Soft sub, Hard sub and Dub",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "HDHub4U",
     "internalName": "HDhub4u",
-    "version": 59,
+    "version": 60,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/HDhub4u.wasm",
-    "sha256": "5515a3c02e7a103ad456042e1e9bba4f96d060e51cd90717828c75bba060dee1",
+    "sha256": "15a1fec24c53a50a9999fcb367c87f3c4fe836e3dc413038eb340cf77c57ef98",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -696,15 +678,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Hdmovie2",
     "internalName": "Hdmovie2",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Hdmovie2.wasm",
-    "sha256": "e85f8a2b0c98f7f9df30761519e1af0f4c5bb01ca27b5d32f259dd82110d5b18",
+    "sha256": "b8316209a42ebff8f65641703cfb442135a0cac32dc387dec0e92683fae0de58",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -715,15 +697,15 @@
     "description": "Hdmovie2",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "HiAnime",
     "internalName": "HiAnime",
-    "version": 2,
+    "version": 3,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/HiAnime.wasm",
-    "sha256": "f9790316218d527d46b135b309b5e8d385c9329cddd08c85fd4f7e5070731086",
+    "sha256": "307e1cc00bcdda08d01d4e2532885382b28aef5348fb38affc517573176c9ebb",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -735,15 +717,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Hindmoviez",
     "internalName": "Hindmoviez",
-    "version": 19,
+    "version": 20,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Hindmoviez.wasm",
-    "sha256": "e4ba19d752b54a3ceb8191a210e088bb63aebccaffe2824a695e989f13231176",
+    "sha256": "596990973bd2a91da8343b54c6bda10c8cc3c68806fe2a1e45c64d1f8e55438d",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -754,15 +736,15 @@
     "description": "Watch Movies & TvSeries (Multi-Lang)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Idlix",
     "internalName": "IdlixProvider",
-    "version": 28,
+    "version": 29,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IdlixProvider.wasm",
-    "sha256": "a379516ec95caffae466bafa9e3db085b23694bca60845eea79d6bc369bb606c",
+    "sha256": "cef0e12f8c7ecf724755f4f0a11a943471831c0cdbb2e9e9cefd395491baec8f",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -775,15 +757,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "IPTV Player",
     "internalName": "IPTVPlayer",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IPTVPlayer.wasm",
-    "sha256": "782f2755cd3b732d353bb163c68ff06322acbe27da60eb6f9c1e6d4ef3713f79",
+    "sha256": "d1787b91f2331b95536e4a592450979e761457198a94071750d6d3d877c0ff77",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -793,15 +775,15 @@
     "description": "IPTV Player",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "IStreamFlare",
     "internalName": "IStreamFlare",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IStreamFlare.wasm",
-    "sha256": "9ee63c85f44f6552bccdb49acdf54fe22efe78e0f65dc864601ff2a88aa8ced8",
+    "sha256": "c06c5c832f2bfec3f92f230bb1adb794dd5faeea942bbdb2ca31918237207897",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -813,36 +795,15 @@
     "description": "Movies/Series/Anime",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "Jellyfin",
-    "internalName": "Jellyfin",
-    "version": 10,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Jellyfin.wasm",
-    "sha256": "8ff1ec1289570aa67ecd9eadb25f5656e4c9507874ff47385a96dff5a27ca752",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "Movie",
-      "TvSeries",
-      "Anime",
-      "Cartoon"
-    ],
-    "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/jellyfin.png",
-    "description": "Jellyfin is a Free Software Media System that puts you in control of managing and streaming your media",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Kartoons",
     "internalName": "Kartoons",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kartoons.wasm",
-    "sha256": "7f5d07c889b22a83a367b1404e5cad9609cbba1c2d76c8ae014f9127aba29f7d",
+    "sha256": "3d15fb947da900477069a642140cff10e57b2d60ebec9bb8b228158faf4ea009",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -854,15 +815,15 @@
     "description": "Kartoons (Cartoon & Animes)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "KickassAnime",
     "internalName": "Kickassanime",
-    "version": 29,
+    "version": 30,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kickassanime.wasm",
-    "sha256": "0a425d52b556258f58fa86f093268bd33d963f4ae2f7651524f57faf800b24d2",
+    "sha256": "688d0e06f0d4b867ddfb17c2c45dae515805da6e74a09e5eef24e4cf2fe798b8",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -874,15 +835,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Kimera",
     "internalName": "Kimera",
-    "version": 1,
+    "version": 2,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kimera.wasm",
-    "sha256": "b03464280366e3f094e02c36c37db322b87d877865de9dc3bd946d32ff2df1bc",
+    "sha256": "18503b1909fe36d5f90d8632d1d7208b7a3eae1bf86fba966585b0e393e63954",
     "status": 1,
     "language": "mx",
     "tvTypes": [
@@ -895,15 +856,15 @@
     "description": "Kimera (kimeraweb.com) - Movies, Series, Anime, Dramas, Donghua in Spanish (Latino)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Kisskh",
     "internalName": "KisskhProvider",
-    "version": 25,
+    "version": 26,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/KisskhProvider.wasm",
-    "sha256": "5c4feb33f9e0e66340488ec88f316928603a756e5aa6194aad35b0dedc9a8e11",
+    "sha256": "7c74afffc4c8cbd6460d5416e62fe8ebe6829de97062785c157d367390864815",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -914,15 +875,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Latanime",
     "internalName": "Latanime",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Latanime.wasm",
-    "sha256": "76802c2a477d9b56a801327f0670cc70b0934eb571fbb8361bd5a067104331f8",
+    "sha256": "33bbe82af8686cdcd0ec3bcd26fc743c13d5ec7092d1420c763a5d2dae9e2cd5",
     "status": 1,
     "language": "es-mx",
     "tvTypes": [
@@ -934,15 +895,15 @@
     "description": "(Mexican) Anime Extension",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "LayarKaca",
     "internalName": "LayarKacaProvider",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/LayarKacaProvider.wasm",
-    "sha256": "86db73a2cc05ba4f8df81c2c399706401cb1521731ab30beb76f6a5b3c04f4a5",
+    "sha256": "6c365f6a0046ff954354b48a53eb1ade99d679058552b0362fc2c836adb7d58a",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -954,15 +915,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "MassTamilan",
     "internalName": "MassTamilanProvider",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MassTamilanProvider.wasm",
-    "sha256": "589e8fbe007f8eed0a62f6b6ce8f9a06fa709061be99c60c56f9953920206a9c",
+    "sha256": "eb1fefcd55ea836b356680ab5d0514ffa2329596de3eee2d918bec658e235c3a",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -973,15 +934,15 @@
     "description": "Indian Multi-language Music Provider",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Megakino",
     "internalName": "Megakino",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Megakino.wasm",
-    "sha256": "78dc2c9b14a7411b3f50ca0aedf0929d3e814c2895d788b049fe3f729b9f716b",
+    "sha256": "bac0e01a5483f8fbe877c27e3c29ccec957d83f5d32023ce5b2f538257a130d7",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -993,15 +954,15 @@
     "description": "Movies,Series and Anime German Extension ",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Microtv",
     "internalName": "Microtv",
-    "version": 3,
+    "version": 4,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Microtv.wasm",
-    "sha256": "73adf21a4221e10d194b442261ac7ec2b17f1eeab0a3e13e66b67879afeec96f",
+    "sha256": "960c9c5a83f708fccbdeaa7c491d3929b751118c5e49817bc576452bd5cdedc9",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1012,35 +973,15 @@
     "description": "Watch short vertical dramas & reels from multiple Indian short platforms",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "MovieBox",
-    "internalName": "MovieBoxProvider",
-    "version": 45,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MovieBoxProvider.wasm",
-    "sha256": "f30311e7428f4a497674581dab673da33affd917e6024917cf2e7e995fda0285",
-    "status": 1,
-    "language": "hi",
-    "tvTypes": [
-      "Movie",
-      "TvSeries",
-      "Live"
-    ],
-    "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/moviebox.png",
-    "description": "Multi Language Movies and Series Provider",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "MovieNestBD",
     "internalName": "MovieNestBD",
-    "version": 3,
+    "version": 4,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MovieNestBD.wasm",
-    "sha256": "196ece40fc3cb34b0e7d88dd112add1df4615abd83e7fa6bf469bb05fa6d37e0",
+    "sha256": "d73305a54968a7b8c2809ec8c72bce7d982dd012863f812fe51cbe805174fe28",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -1052,15 +993,15 @@
     "description": "Watch Movies & TV Series from MovieNestBD",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Movies4u",
     "internalName": "Movies4u",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Movies4u.wasm",
-    "sha256": "417a0d9d9ddadabe5dfd98af8cebe3f3d333ef64c422bc5d9b8770f7cace25fa",
+    "sha256": "e3ac7a34e196bed26a965133ef3639b811735cac7062eecfe239562ca1c8261d",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1071,15 +1012,15 @@
     "description": "Movies4u",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "MoviesDrive",
     "internalName": "MoviesDrive",
-    "version": 34,
+    "version": 35,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MoviesDrive.wasm",
-    "sha256": "dbe24bd34f0afc8a819cfe45371b44d7b5aed478db167698600b9cc88cb9264c",
+    "sha256": "5003d07a913c70891e7fac30fc45cfad9841ed2ced9964020f64719791b1971a",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1092,15 +1033,15 @@
     "description": "High Quality Movies and TV Shows",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Moviesmod",
     "internalName": "Moviesmod",
-    "version": 34,
+    "version": 35,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Moviesmod.wasm",
-    "sha256": "f8647ed2de5b52bedc3e2a523258f4a79e158272d73eaac36807bb4444503770",
+    "sha256": "1daa1d68e16e9116a67002e36d75b455bd3a4e7769a2ca5686ae2de1201ec4ef",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1113,15 +1054,15 @@
     "description": "Includes TopMovies",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "MultiMovies",
     "internalName": "MultiMoviesProvider",
-    "version": 57,
+    "version": 58,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MultiMoviesProvider.wasm",
-    "sha256": "fcfe917cc20fb20bfb2fc7e2cccae2708e14c3fa03f3684026ee8a900c117c76",
+    "sha256": "bb7925d835f11d4c65d203f16a2df0c717cc8f2720eb9e807a189827e07fbd57",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1133,15 +1074,15 @@
     "description": "Indian Multi-language HD Provider",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Netcinez",
     "internalName": "Netcinez",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Netcinez.wasm",
-    "sha256": "d05e52162f541f243184d8eef8b14718f81825a7722482d2557bdc1d5b36991a",
+    "sha256": "0dc0f3176d25b4a733469c1233593ac652b80a45a53fe65741cb04edac6f7af5",
     "status": 1,
     "language": "pt-br",
     "tvTypes": [
@@ -1152,15 +1093,15 @@
     "description": "Movies,Series and Anime Portuguese Extension ",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "ObejrzyjTo",
     "internalName": "ObejrzyjTo",
-    "version": 3,
+    "version": 4,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ObejrzyjTo.wasm",
-    "sha256": "ab92fe80eb2833a5c7620aec8a62aeadb955547a61027be2ee3bd9e99f664dc5",
+    "sha256": "747e4659a84b1e2ffb37cb67eef4c3c7e4d5e3fa836548067405cb07a879eed5",
     "status": 1,
     "language": "pl",
     "tvTypes": [
@@ -1171,15 +1112,15 @@
     "description": "Obejrzyj.to - Polski serwis z darmowymi filmami i serialami online",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "OHLI24",
     "internalName": "OHLI24",
-    "version": 7,
+    "version": 8,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OHLI24.wasm",
-    "sha256": "c0b90fe59847d10cc3714d7da6a78e315da635102cab78ceee3a35215bfbfbef",
+    "sha256": "460426dbcc29d5fa17e834e7aa1475a651e541a99c1c1b267e39ca6adecd6e06",
     "status": 1,
     "language": "ko",
     "tvTypes": [
@@ -1191,15 +1132,15 @@
     "description": "Anime and movies with Korean subtitles only (no Korean audio)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "OnePace",
     "internalName": "OnePace",
-    "version": 24,
+    "version": 25,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OnePace.wasm",
-    "sha256": "a668f212c24ed667e412206e38ecbaae38bcfa87ca4577ed430384551cb6632d",
+    "sha256": "6c289294c1b60dc286ef4a89475d778cb767e2b8006e9d860ddc735fe9ee59f1",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1209,15 +1150,15 @@
     "description": "One Pace",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "OneTouchTV",
     "internalName": "OneTouchTV",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OneTouchTV.wasm",
-    "sha256": "0c0dfb75c70fde9a4f50a2139f6e8c71f8e464e94d61720b9893e17093d44a93",
+    "sha256": "cf4bde641d898cdd1631b2c738bb3ae9932964fce75e5acb10fc5a7496419270",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1229,15 +1170,15 @@
     "description": "Asian Dramas",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Pencurimovie",
     "internalName": "Pencurimovie",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pencurimovie.wasm",
-    "sha256": "c89b72aeda7798d620d4dfe4561e4a7686db2510d4c5dceca04f671144c97e4a",
+    "sha256": "f4984231acc02de248862efc2857143af2b266e02e8eaf57ffdfd28ff9b5e8c6",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -1248,15 +1189,15 @@
     "description": "Pencurimovie ",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Pinoymoviepedia",
     "internalName": "Pinoymoviepedia",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pinoymoviepedia.wasm",
-    "sha256": "d8488e090b872ea133b754afa22501424e79492b528d97fe850d753fffe5e179",
+    "sha256": "5070b57bca40b1e9fb965516e4ce6fdb829c0fc6c40cf10dd7f7cd9fdcea5c3b",
     "status": 1,
     "language": "fil",
     "tvTypes": [
@@ -1266,15 +1207,15 @@
     "description": "Contains Bluray7",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Piratexplay",
     "internalName": "Piratexplay",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Piratexplay.wasm",
-    "sha256": "3b19fcca4fa75dedf860b3601aa5b73f5dfe0737f9ac93af52d3af443ef8138c",
+    "sha256": "3b1c3928d5d44193161377f256b22b0398bb7ff8eded930c3e9b96f622a9ce0d",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1286,15 +1227,15 @@
     "description": "Anime/Cartoon in Hindi",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "PMSM",
     "internalName": "Pmsm",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pmsm.wasm",
-    "sha256": "8deda082fb9e993f0d7d2d9ad1397042bd1a40732f7631c3f2df14eebae82dda",
+    "sha256": "64012134ff86fa52601986fa797e76ad9bc5a4596d47aa43052021d237a41acc",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -1305,15 +1246,15 @@
     "description": "PMSM (Pencuri Movie Sub Malay)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "PublicSportsIPTV",
     "internalName": "PublicSportsIPTV",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/PublicSportsIPTV.wasm",
-    "sha256": "5bdac70766ad9fa685781b523885cbebe80a5d1ef15048401713cd3e7e4748c6",
+    "sha256": "d62dee148ce44e11aa5509ac325b0fdaa4993b6b467a17d64577b0771f889b8a",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1323,15 +1264,15 @@
     "description": "Sports Live Streams (FanCode)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "QuickIPTV",
     "internalName": "QuickIPTV",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/QuickIPTV.wasm",
-    "sha256": "b84637c4b435ff8f61f6ef139ce2c424582acff335d85bb7c96f58fb5a4f09dd",
+    "sha256": "fde04a687234a89a4fe94c4ad04b26890f13a50f7c77b35e5705e4277ad9073e",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1341,15 +1282,15 @@
     "description": "Includes PirateIPTV,Sports IPTV,Japanese IPTV,Sony IPTV",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Reanime",
     "internalName": "Reanime",
-    "version": 4,
+    "version": 5,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Reanime.wasm",
-    "sha256": "93170cf3210616ea7cf74e89cb8b20cbef80a4d6f9a044b642a6550cac8bd544",
+    "sha256": "3cce38e7c3cfc11c0aa08784deacbf9383356ca19edf0765bcc1e6e111f47568",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1361,15 +1302,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "RingZ",
     "internalName": "RingZ",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/RingZ.wasm",
-    "sha256": "fd8cddc77ea5fa12a4c91f0ab02b740af6fdfd8c574430e57b9bc261402d18ea",
+    "sha256": "11bce8fd0453a86646334f6447ff516a25b623d4e85bf4285cd8367264201775",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1382,36 +1323,15 @@
     "description": "Ringz App",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "ShowBox",
-    "internalName": "ShowBox",
-    "version": 17,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ShowBox.wasm",
-    "sha256": "8ccb3e0eba4cfe90a859aec55918568d2b1c79dd0d4fb940cb049f4e5ef15d72",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "Movie",
-      "TvSeries",
-      "Anime",
-      "AsianDrama"
-    ],
-    "iconUrl": "https://miro.medium.com/v2/1*DyU8bmnyyEiJbFROEXO2VA.png",
-    "description": "ShowBox (Retrieve the cookie using Login with Google to properly utilize ShowBox.",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "StreamPlay",
     "internalName": "StreamPlay",
-    "version": 719,
+    "version": 720,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StreamPlay.wasm",
-    "sha256": "03ee48a91fe3f245e02626fd318c4aa6214b56bdaa3920f8b973731693fe9a7a",
+    "sha256": "3eaf453b6700691f8378e1dd49cbdaf194ee6da54da6fdf831e7e63d5f1c3872",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1426,15 +1346,15 @@
     "description": "#1 best extension based on MultiAPI",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "StremioAddon",
     "internalName": "StremioAddon",
-    "version": 18,
+    "version": 19,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StremioAddon.wasm",
-    "sha256": "d95ca9a291e0cac088536fe5b4d5ba80d8afd95b61624200fcca0e4e771cb780",
+    "sha256": "296320cd43e74b7f6c2fcbe46ab62427287cd009bc48fdd385b666e9b1c3701d",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1446,57 +1366,15 @@
     "description": "[!] Requires Setup \n- Allows you to use any Stremio addon by pasting their manifest.json url",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "StremioX",
-    "internalName": "StremioX",
-    "version": 29,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StremioX.wasm",
-    "sha256": "0e46ffe3c81f96bbd8e38cfd3ebedab37fa4f474c4e71a6871dc0f49fe0a62a4",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "TvSeries",
-      "Movie"
-    ],
-    "iconUrl": "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/StremioX/icon.png",
-    "description": "[!] Requires Setup \n- StremioX allows you to use stream addons \n- StremioC allows you to use catalog addons",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "SuperStream",
-    "internalName": "SuperStream",
-    "version": 45,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/SuperStream.wasm",
-    "sha256": "837f68af4c837c1d235a2c6368e16b9b3a79cc5b276ac0d394da229d7d1f5e40",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "AsianDrama",
-      "TvSeries",
-      "Anime",
-      "Movie",
-      "Cartoon",
-      "AnimeMovie"
-    ],
-    "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.showbox.media/&size=256",
-    "description": "SuperStream (Retrieve the cookie using Login with Google to properly utilize SuperStream.",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Tamilblasters",
     "internalName": "Tamilblasters",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Tamilblasters.wasm",
-    "sha256": "639be51cdd14c9bc5094cdd18db0c19a8122120c70bb9840f22ddbbf15803020",
+    "sha256": "2e6b3ad1d28995dab666f219ac998f49799cef92b1d0646adc82ab099ea5ad3f",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -1507,33 +1385,15 @@
     "description": "Movies & Series",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "TamilMV",
-    "internalName": "TamilMV",
-    "version": 2,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/TamilMV.wasm",
-    "sha256": "bf32e3ef228da6dd56448b64498d846ad0b29373d563e441ea8c81cb7d8ed7e5",
-    "status": 1,
-    "language": "ta",
-    "tvTypes": [
-      "Movie"
-    ],
-    "iconUrl": "https://www.1tamilmv.fr/uploads/monthly_2026_04/logo.png.a2fe3a46dd23c8b4b3798642925294b9.png",
-    "description": "Tamil, Telugu, Hindi, Malayalam, Kannada & English movies (direct stream / magnet / torrent)",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "ToonHub4u",
     "internalName": "ToonHub",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ToonHub.wasm",
-    "sha256": "bfc9997e74e00075afce9700a558ea8eaf00b6855b0554956e7e95b788fa2176",
+    "sha256": "a7f35ca37339475d4bb53cae4888988fe96667e47098ff8d5952f549866e522f",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1545,15 +1405,15 @@
     "description": "ToonHub4u Multi Language",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Toonstream",
     "internalName": "Toonstream",
-    "version": 14,
+    "version": 15,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Toonstream.wasm",
-    "sha256": "8fa50beeb1627aed0df5514a1f20aaa967073951e85c8e31f89b6e29859cc62e",
+    "sha256": "3da70d158508bb7d9fcb8cd36ebaedca5fc1909af9541f686ff07d813a758870",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1566,15 +1426,15 @@
     "description": "ToonStream Multi Language",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "ToonTales",
     "internalName": "ToonTales",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ToonTales.wasm",
-    "sha256": "ee7c773340d63c54484e85a5a57c51dc3db080e9ecf4a4c26c46225d65d36eb9",
+    "sha256": "62169da03f180ba2d8ebb35f69c34a3c874af971b8eeb63d82f66f7e22196697",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1584,15 +1444,15 @@
     "description": "ToonTales",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Topcartoons",
     "internalName": "Topcartoons",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Topcartoons.wasm",
-    "sha256": "a68c220a1dda3aa9dd9cfc78170723e7bc15ffd059c99ac8c88b2a9a8adb0344",
+    "sha256": "f4968e02dac4c85c36f96de06f8244c548b4421ba852e21d9fb74b4ae625c19e",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1602,15 +1462,15 @@
     "description": "Top Cartoon",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Topstreamfilm",
     "internalName": "Topstreamfilm",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Topstreamfilm.wasm",
-    "sha256": "0218d11de5134b1375c8ce718936ce0409611a43a7b7a638e4c6cc59003060a1",
+    "sha256": "466600c576519a998027f2db503946118c7b29d51f3bd4a161bf5c9ac5d7cde1",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -1621,36 +1481,15 @@
     "description": "Filme  and Serien (German)",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "TorraStream",
-    "internalName": "TorraStream",
-    "version": 101,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/TorraStream.wasm",
-    "sha256": "1c5939c98f339c6765b0421dc0466056b25d0804b30e6cfb86c9a6cfe246001b",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "Movie",
-      "TvSeries",
-      "Anime",
-      "Torrent"
-    ],
-    "iconUrl": "https://torrentio.strem.fun/images/logo_v1.png",
-    "description": "#1 Best Extension – MultiAPI-Based with 4K Torrent Support (Debian) Use Extension Settings",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "UHDmovies",
     "internalName": "UHDmoviesProvider",
-    "version": 47,
+    "version": 48,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/UHDmoviesProvider.wasm",
-    "sha256": "998383e2d39e4463b52b4dfaef34c16ef73469f13a537f434813a3f9083a16b9",
+    "sha256": "668351ba17022711d20592cb3bc5d714e71a2587057135e4ca29a85a6c21c1a2",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1661,15 +1500,15 @@
     "description": "Indian Multi-language 4K Provider",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "VegaMovies",
     "internalName": "VegaMovies",
-    "version": 84,
+    "version": 85,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/VegaMovies.wasm",
-    "sha256": "763962ac917ab432a83a509b17151b0f8f773dfab16d818301e627d5da03ebb8",
+    "sha256": "a4bd17d15633a95581ec7b7fd73dad427eab504acdcfb958d8b44754a0213d8d",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1680,15 +1519,15 @@
     "description": "Includes Rogmovies, GokuHD",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "XD Movies",
     "internalName": "XDMovies",
-    "version": 33,
+    "version": 34,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/XDMovies.wasm",
-    "sha256": "e304810bba29096e10b4443728b35602ee7d44baa1e5e43af447e9a8fab5eebe",
+    "sha256": "78f5481983b93aca19303ec6898fb4f8243bd0cb530aed3ccd33751b7645d3fa",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1700,15 +1539,15 @@
     "description": "Watch Latest Movies",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Xon",
     "internalName": "XonProvider",
-    "version": 11,
+    "version": 12,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/XonProvider.wasm",
-    "sha256": "007c99649546d006ce8277b36742d5f36cb19dc25236d33376521c74c50c7784",
+    "sha256": "f66d296ad9c5bdf41a9db835cc9be172acdb383f137c3e71ed7f378adbf9d16d",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1720,34 +1559,15 @@
     "description": "Xon Provider for Anime and Cartoons - Tamil, Hindi, Telugu, English, Japanese",
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
-    }
-  },
-  {
-    "name": "YTS",
-    "internalName": "YTS",
-    "version": 12,
-    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/YTS.wasm",
-    "sha256": "c0562c84baddda0d69e50e19d128aa9a3867e67f3cdb8c008e9b62def0635cdc",
-    "status": 1,
-    "language": "en",
-    "tvTypes": [
-      "Movie",
-      "Torrent"
-    ],
-    "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/yts.png",
-    "description": "YTS Movies 4K Support (Torrent)",
-    "permissions": {
-      "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "ZDKSerials",
     "internalName": "ZDKSerials",
-    "version": 2,
+    "version": 3,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ZDKSerials.wasm",
-    "sha256": "ca2fa2c0cb80c931b05c2f9108e486c23f676a72b3c50d227581c04e9ebddff7",
+    "sha256": "3fe21e96f0f8c79929842bb245a2aaa20218373389f7368c459e19e4c785ed17",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1757,15 +1577,15 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   },
   {
     "name": "Zinkmovies",
     "internalName": "Zinkmovies",
-    "version": 17,
+    "version": 18,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Zinkmovies.wasm",
-    "sha256": "e1ccaac91fbd1003904a1dd667856b6198fddd24e39c2110516336a4c1b9fc79",
+    "sha256": "01bc70cbfd9ab6fdc534e28ca48e5de0e36938b6af8c0f9bbcdd05d94d7cd630",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1777,7 +1597,7 @@
     "description": null,
     "permissions": {
       "allowedDomains": [],
-      "allowChallengeSolver": true
+      "allowChallengeSolver": false
     }
   }
 ]

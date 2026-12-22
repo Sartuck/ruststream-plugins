@@ -7,7 +7,7 @@ const NAME: &str = "BanglaPlex";
 #[derive(Default)]
 pub struct BanglaPlex;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("col-md-2"))
         .into_iter()
         .filter_map(|card| {
@@ -23,7 +23,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .map(|p| fix_url(MAIN_URL, p));
             let quality = select_first(card, "span.label.label-primary", None)
                 .or_else(|| extract_quality(&title));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
@@ -46,11 +46,29 @@ impl Provider for BanglaPlex {
             lang: "bn".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Trending".into(), data: "#hot".into(), horizontal_images: false },
+                MainPageRequest { name: "Latest Movies".into(), data: "movies".into(), horizontal_images: false },
+                MainPageRequest { name: "Bangla Movies".into(), data: "genre/bangla-movies".into(), horizontal_images: false },
+                MainPageRequest { name: "Hindi Movies".into(), data: "genre/hindi-movies".into(), horizontal_images: false },
+                MainPageRequest { name: "South Indian".into(), data: "genre/south-indian".into(), horizontal_images: false },
+                MainPageRequest { name: "TV Series".into(), data: "tv-series".into(), horizontal_images: false },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let data = if req.data.is_empty() { "#hot" } else { req.data.as_str() };
+        if data == "#hot" && page > 1 {
+            return Ok(HomePageResponse {
+                items: vec![HomePageList {
+                    name: if req.name.is_empty() { "Trending".into() } else { req.name },
+                    list: vec![],
+                    is_horizontal_images: req.horizontal_images,
+                }],
+                has_next: false,
+            });
+        }
         let url = if data == "#hot" {
             MAIN_URL.to_string()
         } else if page <= 1 {
@@ -58,15 +76,17 @@ impl Provider for BanglaPlex {
         } else {
             format!("{MAIN_URL}/{}/{page}.html", data.trim_start_matches('/'))
         };
+        let default_type = if data.contains("tv-series") { "TvSeries" } else { "Movie" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = data != "#hot" && !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: data != "#hot",
+            has_next,
         })
     }
 
@@ -78,7 +98,7 @@ impl Provider for BanglaPlex {
             format!("{MAIN_URL}/search?q={q}&per_page={}", page * 12)
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -95,7 +115,7 @@ impl Provider for BanglaPlex {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = Vec::new();
         if tv_type != "Movie" {

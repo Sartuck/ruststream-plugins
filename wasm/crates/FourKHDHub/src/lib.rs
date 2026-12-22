@@ -1,6 +1,5 @@
 use phisher_common::*;
 use ruststream_sdk::*;
-use serde_json::Value;
 
 const MAIN_URL: &str = "https://4khdhub.dad";
 const NAME: &str = "4K HDHUB";
@@ -8,7 +7,7 @@ const NAME: &str = "4K HDHUB";
 #[derive(Default)]
 pub struct FourKHDHub;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let grid = select_first(html, "div.card-grid", None).unwrap_or_default();
     let _ = grid;
     extract_blocks(html, "a", Some("movie-card"))
@@ -22,7 +21,7 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .map(|p| fix_url(MAIN_URL, &p));
             let quality = select_first(card, "span.movie-card-format", None)
                 .or_else(|| extract_quality(&title));
-            let tv_type = detect_tv_type(&title, &href, card, "Movie");
+            let tv_type = detect_tv_type(&title, &href, default_type);
             let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
@@ -43,8 +42,35 @@ impl Provider for FourKHDHub {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "en".into(),
-            supported_types: vec!["Movie".into(), "TvSeries".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "category/movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Web Series".into(),
+                    data: "category/web-series".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "4K Movies".into(),
+                    data: "category/4k-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "category/anime".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -55,8 +81,15 @@ impl Provider for FourKHDHub {
         } else {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
+        let default_type = if path.contains("web-series") || path.contains("series") {
+            "TvSeries"
+        } else if path.contains("anime") {
+            "Anime"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -65,7 +98,7 @@ impl Provider for FourKHDHub {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -79,7 +112,7 @@ impl Provider for FourKHDHub {
             format!("{MAIN_URL}/page/{page}/?s={q}")
         };
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -92,7 +125,7 @@ impl Provider for FourKHDHub {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
-        let tv_type = detect_tv_type(&title, url, &html, "Movie");
+        let tv_type = detect_tv_type(&title, url, "Movie");
 
         let mut episodes = if tv_type != "Movie" {
             extract_wp_series_episodes(&html, MAIN_URL, &["hubdrive", "id="])

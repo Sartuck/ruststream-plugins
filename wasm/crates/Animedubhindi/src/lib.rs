@@ -22,11 +22,18 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let card_low = card.to_ascii_lowercase();
+            let href_low = href.to_ascii_lowercase();
+            let tv_type = if href_low.contains("movie") || card_low.contains("movie") {
+                "AnimeMovie"
+            } else {
+                "Anime"
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -63,19 +70,43 @@ impl Provider for Animedubhindi {
             lang: "hi".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Home".into(),
+                    data: "".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Anime Series".into(),
+                    data: "category/anime/".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Anime Movies".into(),
+                    data: "category/movies/".into(),
+                    horizontal_images: true,
+                },
+                MainPageRequest {
+                    name: "Hindi Dubbed".into(),
+                    data: "category/hindi-dubbed/".into(),
+                    horizontal_images: true,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let path = req.data.trim_start_matches('/');
+        let path = req.data.trim_matches('/');
         let url = if path.is_empty() {
             if page <= 1 {
                 format!("{MAIN_URL}/")
             } else {
                 format!("{MAIN_URL}/page/{page}/")
             }
+        } else if page <= 1 {
+            format!("{MAIN_URL}/{path}/")
         } else {
-            format!("{MAIN_URL}/{path}")
+            format!("{MAIN_URL}/{path}/page/{page}/")
         };
         let html = host::http_get(&url)?;
         let list = parse_cards(&html);
@@ -83,7 +114,7 @@ impl Provider for Animedubhindi {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Home".into() } else { req.name },
                 list,
-                is_horizontal_images: true,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

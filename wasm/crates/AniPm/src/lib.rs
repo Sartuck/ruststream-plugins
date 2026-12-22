@@ -21,6 +21,14 @@ fn get_json(url: &str, referer: &str) -> Result<Value, String> {
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }
 
+fn map_format(raw: Option<&str>) -> &'static str {
+    match raw.unwrap_or_default().to_ascii_uppercase().as_str() {
+        "MOVIE" => "AnimeMovie",
+        "OVA" => "OVA",
+        _ => "Anime",
+    }
+}
+
 fn parse_cards(val: &Value) -> Vec<SearchResponse> {
     let arr = val
         .get("items")
@@ -52,11 +60,16 @@ fn parse_cards(val: &Value) -> Vec<SearchResponse> {
                 .and_then(|v| v.as_str())
                 .map(|s| fix_url(MAIN_URL, s));
             let year = item.get("year").and_then(|v| v.as_i64()).map(|y| y as i32);
+            let tv_type = map_format(
+                item.get("format")
+                    .or_else(|| item.get("type"))
+                    .and_then(|v| v.as_str()),
+            );
             Some(SearchResponse {
                 name: title,
                 url: format!("{MAIN_URL}/anime|{id}"),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 year,
                 ..Default::default()
@@ -73,6 +86,38 @@ impl Provider for AniPm {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recently Aired".into(),
+                    data: "latest".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "trending".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Popular".into(),
+                    data: "popular".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Airing This Week".into(),
+                    data: "airing".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Upcoming".into(),
+                    data: "upcoming".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -86,7 +131,11 @@ impl Provider for AniPm {
             sort => format!("{MAIN_URL}/api/anime/browse?sort={sort}&page={page}&limit=30"),
         };
         let val = get_json(&url, &format!("{MAIN_URL}/"))?;
-        let has_next = val.get("hasNextPage").and_then(|v| v.as_bool()).unwrap_or(true);
+        let has_next = if key == "airing" {
+            false
+        } else {
+            val.get("hasNextPage").and_then(|v| v.as_bool()).unwrap_or(true)
+        };
         let list = parse_cards(&val);
         Ok(HomePageResponse {
             items: vec![HomePageList {
@@ -96,7 +145,7 @@ impl Provider for AniPm {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next,
         })
@@ -141,12 +190,8 @@ impl Provider for AniPm {
             .get("anilistId")
             .and_then(|v| v.as_i64().map(|n| n.to_string()).or_else(|| v.as_str().map(str::to_string)))
             .unwrap_or_default();
-        let format = val.get("format").and_then(|v| v.as_str()).unwrap_or_default();
-        let tv_type = if format.eq_ignore_ascii_case("MOVIE") {
-            "AnimeMovie"
-        } else {
-            "Anime"
-        };
+        let format = val.get("format").and_then(|v| v.as_str());
+        let tv_type = map_format(format);
 
         let mut episodes = Vec::new();
         if let Some(arr) = val.get("episodes").and_then(|v| v.as_array()) {

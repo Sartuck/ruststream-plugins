@@ -7,7 +7,7 @@ const NAME: &str = "Latanime";
 #[derive(Default)]
 pub struct Latanime;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "a", None)
         .into_iter()
         .filter_map(|card| {
@@ -16,11 +16,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let lower_card = card.to_ascii_lowercase();
+            let tv_type = if lower_card.contains("pelicula") || lower_card.contains("película") {
+                "AnimeMovie".into()
+            } else {
+                default_type.into()
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -36,6 +42,48 @@ impl Provider for Latanime {
             lang: "es-mx".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "Movie".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Animes".into(),
+                    data: "animes?fecha=false&genero=false&letra=false&categoria=anime".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Películas".into(),
+                    data: "animes?fecha=false&genero=false&letra=false&categoria=pelicula".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "En Emisión".into(),
+                    data: "animes?fecha=false&genero=false&letra=false&categoria=emision".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Acción".into(),
+                    data: "animes?fecha=false&genero=accion&letra=false&categoria=false".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Aventura".into(),
+                    data: "animes?fecha=false&genero=aventura&letra=false&categoria=false".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Comedia".into(),
+                    data: "animes?fecha=false&genero=comedia&letra=false&categoria=false".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Fantasía".into(),
+                    data: "animes?fecha=false&genero=fantasia&letra=false&categoria=false".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Romance".into(),
+                    data: "animes?fecha=false&genero=romance&letra=false&categoria=false".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -43,16 +91,22 @@ impl Provider for Latanime {
         let data = if req.data.is_empty() {
             "animes?fecha=false&genero=false&letra=false&categoria=anime"
         } else {
-            req.data.as_str()
+            req.data.trim_start_matches('/')
         };
-        let url = format!("{MAIN_URL}/{data}&p={page}");
+        let sep = if data.contains('?') { "&" } else { "?" };
+        let url = format!("{MAIN_URL}/{data}{sep}p={page}");
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let default_type = if data.contains("categoria=pelicula") {
+            "AnimeMovie"
+        } else {
+            "Anime"
+        };
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
-                name: if req.name.is_empty() { "Anime".into() } else { req.name },
+                name: if req.name.is_empty() { "Animes".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -61,7 +115,7 @@ impl Provider for Latanime {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/buscar?q={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -73,11 +127,19 @@ impl Provider for Latanime {
         let mut episodes = Vec::new();
         for (idx, a_html) in extract_blocks(&html, "a", Some("/ver/")).into_iter().enumerate() {
             let Some(href) = select_first(a_html, ".", Some("href")) else { continue };
+            let full = fix_url(MAIN_URL, &href);
+            let label = select_first(a_html, ".", None).unwrap_or_default();
+            let (s, e) = parse_season_episode(&format!("{label} {full}"));
+            let ep_num = e.unwrap_or((idx + 1) as u32);
             episodes.push(Episode {
-                data: fix_url(MAIN_URL, &href),
-                name: Some(format!("Episode {}", idx + 1)),
-                season: Some(1),
-                episode: Some((idx + 1) as u32),
+                data: full,
+                name: if label.is_empty() {
+                    Some(format!("Episode {ep_num}"))
+                } else {
+                    Some(label)
+                },
+                season: Some(s.unwrap_or(1)),
+                episode: Some(ep_num),
                 ..Default::default()
             });
         }
@@ -90,6 +152,8 @@ impl Provider for Latanime {
                 episode: Some(1),
                 ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
 
         Ok(LoadResponse {

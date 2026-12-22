@@ -54,9 +54,13 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
                 .or_else(|| item.get("mediaType"))
                 .and_then(|v| v.as_str())
                 .unwrap_or("movie");
-            let is_series = kind.eq_ignore_ascii_case("series")
-                || kind.eq_ignore_ascii_case("tv")
-                || kind.eq_ignore_ascii_case("tvseries");
+            let tv_type = match kind.to_ascii_lowercase().as_str() {
+                "anime" => "Anime",
+                "drama" | "kdrama" | "asiandrama" => "AsianDrama",
+                "series" | "tv" | "tvseries" => "TvSeries",
+                _ => "Movie",
+            };
+            let is_series = tv_type != "Movie";
             let url = if is_series {
                 format!("{MAIN_URL}/api/series/{slug}")
             } else {
@@ -72,11 +76,7 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
                 name: title,
                 url,
                 api_name: NAME.into(),
-                tv_type: if is_series {
-                    "TvSeries".into()
-                } else {
-                    "Movie".into()
-                },
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -97,6 +97,33 @@ impl Provider for IdlixProvider {
                 "AsianDrama".into(),
             ],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Movie Terbaru".into(),
+                    data: "api/movies?sort=createdAt".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movie Populer".into(),
+                    data: "api/movies?sort=views".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Series Terbaru".into(),
+                    data: "api/series?sort=createdAt".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Anime".into(),
+                    data: "api/browse?genre=Animation".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Drama Korea".into(),
+                    data: "api/browse?country=KR".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -105,13 +132,14 @@ impl Provider for IdlixProvider {
             format!("{MAIN_URL}/api/movies?page={page}&limit=36&sort=createdAt")
         } else if req.data.contains("%d") {
             req.data.replace("%d", &page.to_string())
-        } else if req.data.starts_with("http") {
-            format!("{}&page={page}", req.data)
         } else {
-            format!(
-                "{MAIN_URL}/{}?page={page}&limit=36&sort=createdAt",
-                req.data.trim_start_matches('/')
-            )
+            let base = if req.data.starts_with("http") {
+                req.data.clone()
+            } else {
+                format!("{MAIN_URL}/{}", req.data.trim_start_matches('/'))
+            };
+            let sep = if base.contains('?') { '&' } else { '?' };
+            format!("{base}{sep}page={page}&limit=36")
         };
         let body = host::http_request("GET", &url, Some(api_headers()), None)?;
         let list = parse_items(&body);
@@ -123,7 +151,7 @@ impl Provider for IdlixProvider {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -197,7 +225,24 @@ impl Provider for IdlixProvider {
             }
         }
 
-        let tv_type = if episodes.is_empty() {
+        let kind = data
+            .get("type")
+            .or_else(|| data.get("mediaType"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let tv_type = match kind.to_ascii_lowercase().as_str() {
+            "anime" => "Anime",
+            "drama" | "kdrama" | "asiandrama" => "AsianDrama",
+            "series" | "tv" | "tvseries" => "TvSeries",
+            _ => {
+                if episodes.is_empty() && !url.contains("/api/series/") {
+                    "Movie"
+                } else {
+                    "TvSeries"
+                }
+            }
+        };
+        if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),
                 name: Some(title.clone()),
@@ -205,10 +250,7 @@ impl Provider for IdlixProvider {
                 episode: Some(1),
                 ..Default::default()
             });
-            "Movie"
-        } else {
-            "TvSeries"
-        };
+        }
 
         Ok(LoadResponse {
             name: title,

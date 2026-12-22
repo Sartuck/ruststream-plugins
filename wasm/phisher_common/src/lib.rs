@@ -15,7 +15,9 @@ pub fn fix_url(base_url: &str, raw: &str) -> String {
     }
     let base = base_url.trim_end_matches('/');
     if trimmed.starts_with('/') {
-        format!("{base}{trimmed}")
+        let host_start = base.find("://").map_or(0, |i| i + 3);
+        let origin_end = base[host_start..].find(['/', '?', '#']).map_or(base.len(), |i| host_start + i);
+        format!("{}{trimmed}", &base[..origin_end])
     } else {
         format!("{base}/{trimmed}")
     }
@@ -39,9 +41,16 @@ pub fn url_encode(input: &str) -> String {
     out
 }
 
+#[cfg(not(test))]
+use host::html_select;
+#[cfg(test)]
+use tests::html_select;
+
 /// Select the first matching text or attribute from HTML via host `scraper`.
+/// `.` means the outermost element of `html` itself.
 pub fn select_first(html: &str, selector: &str, attr: Option<&str>) -> Option<String> {
-    host::html_select(html, selector, attr)
+    let selector = if selector == "." { "body > *" } else { selector };
+    html_select(html, selector, attr)
         .ok()
         .and_then(|v| v.into_iter().next())
         .map(|s| s.trim().to_string())
@@ -50,7 +59,7 @@ pub fn select_first(html: &str, selector: &str, attr: Option<&str>) -> Option<St
 
 /// Select all matching texts or attributes from HTML via host `scraper`.
 pub fn select_all(html: &str, selector: &str, attr: Option<&str>) -> Vec<String> {
-    host::html_select(html, selector, attr).unwrap_or_default()
+    html_select(html, selector, attr).unwrap_or_default()
 }
 
 /// Extract balanced HTML element blocks `<tag ...>...</tag>` (optionally filtering by substring in opening tag).
@@ -207,11 +216,27 @@ pub fn unpack_js(input: &str) -> Option<String> {
     Some(out)
 }
 
+/// Packer digits are `0-9a-zA-Z` (base 62), beyond the base 36 limit of `from_str_radix`.
+fn parse_packed_index(token: &str, radix: u32) -> Option<usize> {
+    token.bytes().try_fold(0usize, |acc, b| {
+        let digit = match b {
+            b'0'..=b'9' => b - b'0',
+            b'a'..=b'z' => b - b'a' + 10,
+            b'A'..=b'Z' => b - b'A' + 36,
+            _ => return None,
+        } as u32;
+        if digit >= radix {
+            return None;
+        }
+        acc.checked_mul(radix as usize)?.checked_add(digit as usize)
+    })
+}
+
 fn flush_token(out: &mut String, token: &mut String, radix: u32, symtab: &[&str]) {
     if token.is_empty() {
         return;
     }
-    if let Ok(idx) = usize::from_str_radix(token, radix) {
+    if let Some(idx) = parse_packed_index(token, radix) {
         if let Some(&word) = symtab.get(idx) {
             if !word.is_empty() {
                 out.push_str(word);
@@ -439,11 +464,17 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
     nested
 }
 
-/// Resolve any non-direct embed/hoster `ExtractorLink`s into directly playable media links.
+// shortcut: stops after 5 resolved links, but dead hosts can still use up the app's 120 s limit;
+// emit links one by one once ruststream_sdk exports `rs_load_links_stream`.
+const MAX_RESOLVED_LINKS: usize = 5;
+
+/// Resolve non-direct embed/hoster `ExtractorLink`s into directly playable media links, best quality first.
 pub fn resolve_links_list(
-    links: Vec<ruststream_sdk::ExtractorLink>,
+    mut links: Vec<ruststream_sdk::ExtractorLink>,
     default_referer: &str,
 ) -> Vec<ruststream_sdk::ExtractorLink> {
+    links.sort_by_key(|l| std::cmp::Reverse(l.quality));
+    let mut resolved_count = 0;
     let mut out = Vec::new();
     let mut seen = Vec::new();
     for link in links {
@@ -457,8 +488,12 @@ pub fn resolve_links_list(
         };
         let resolved = if is_direct_media_url(&link.url) {
             vec![link.url.clone()]
+        } else if resolved_count < MAX_RESOLVED_LINKS {
+            let media = resolve_embed_to_media(&link.url, ref_url, 3);
+            resolved_count += media.len();
+            media
         } else {
-            resolve_embed_to_media(&link.url, ref_url, 3)
+            continue;
         };
         for media in resolved {
             if seen.contains(&media) {
@@ -544,14 +579,8 @@ pub fn dahmer_movies_links(
     headers.insert("Referer".into(), "https://a.111477.xyz/".into());
 
     for dir_url in dir_urls {
-        let html = match host::http_request("GET", &dir_url, Some(headers.clone()), None) {
-            Ok(h) => h,
-            Err(e) => {
-                if e.contains("429") {
-                    break;
-                }
-                continue;
-            }
+        let Ok(html) = host::http_request("GET", &dir_url, Some(headers.clone()), None) else {
+            continue;
         };
         for href in select_all(&html, "a[href]", Some("href")) {
             let lower = href.to_ascii_lowercase();
@@ -826,15 +855,10 @@ pub fn parse_season_episode(text: &str) -> (Option<u32>, Option<u32>) {
     (parse_season_number(text), parse_episode_number(text))
 }
 
-/// Detect media `tv_type` (`Movie`, `TvSeries`, `Anime`, `AsianDrama`) from title, URL, and HTML.
-pub fn detect_tv_type(title: &str, url: &str, html: &str, default_type: &str) -> String {
+/// Detect media `tv_type` (`Movie`, `TvSeries`, `Anime`, `AsianDrama`) from title and URL.
+pub fn detect_tv_type(title: &str, url: &str, default_type: &str) -> String {
     let t_low = title.to_ascii_lowercase();
     let u_low = url.to_ascii_lowercase();
-    let h_low = if html.len() > 24_000 {
-        html[..24_000].to_ascii_lowercase()
-    } else {
-        html.to_ascii_lowercase()
-    };
 
     let is_anime = u_low.contains("/anime")
         || t_low.contains("[anime]")
@@ -859,17 +883,12 @@ pub fn detect_tv_type(title: &str, url: &str, html: &str, default_type: &str) ->
         || t_low.contains("web series")
         || t_low.contains("tv series")
         || t_low.contains("episode ");
-    let has_series_html = h_low.contains("season 1")
-        || h_low.contains("s01e01")
-        || h_low.contains("episode 1")
-        || h_low.contains("episode 01")
-        || h_low.contains("all episodes");
 
     if is_anime {
         "Anime".into()
     } else if is_drama {
         "AsianDrama".into()
-    } else if has_series_url || has_series_title || has_series_html {
+    } else if has_series_url || has_series_title {
         "TvSeries".into()
     } else {
         default_type.into()
@@ -960,6 +979,8 @@ pub fn extract_wp_series_episodes(
     ];
 
     let mut current_season: u32 = 1;
+    let mut current_ep: Option<u32> = None;
+    let mut last_link_end = 0;
     let mut ep_groups: Vec<(u32, u32, String, Vec<String>)> = Vec::new();
     let mut pack_links: Vec<(u32, String, String)> = Vec::new();
 
@@ -1007,7 +1028,12 @@ pub fn extract_wp_series_episodes(
                     && !full_low.contains("how-to-download")
                 {
                     let label = strip_tags(&html[tag_end..tag_end + close_rel]);
-                    let ctx_start = tag_start.saturating_sub(180);
+                    // Never look back past the previous link: its episode number is not ours.
+                    let mut ctx_start = tag_start.saturating_sub(180).max(last_link_end);
+                    while !html.is_char_boundary(ctx_start) {
+                        ctx_start += 1;
+                    }
+                    last_link_end = tag_end + close_rel;
                     let ctx = strip_tags(&html[ctx_start..tag_start]);
                     let combined = format!("{ctx} {label}");
 
@@ -1016,9 +1042,12 @@ pub fn extract_wp_series_episodes(
                         .unwrap_or(current_season);
                     current_season = s_num;
 
-                    if let Some(ep_num) =
-                        parse_episode_number(&label).or_else(|| parse_episode_number(&combined))
-                    {
+                    // `Episode 1: [G-Direct] | [V-Cloud]`: only punctuation since the last link, same episode.
+                    let same_ep = current_ep.filter(|_| !ctx.chars().any(char::is_alphanumeric));
+                    current_ep = parse_episode_number(&label)
+                        .or_else(|| parse_episode_number(&combined))
+                        .or(same_ep);
+                    if let Some(ep_num) = current_ep {
                         if let Some(grp) = ep_groups
                             .iter_mut()
                             .find(|(s, e, _, _)| *s == s_num && *e == ep_num)
@@ -1081,6 +1110,87 @@ pub fn extract_wp_series_episodes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Same parser as the app's `host_html_select`, which is a stub outside wasm.
+    pub fn html_select(html: &str, selector: &str, attr: Option<&str>) -> Result<Vec<String>, String> {
+        let sel = scraper::Selector::parse(selector).map_err(|e| e.to_string())?;
+        Ok(scraper::Html::parse_document(html)
+            .select(&sel)
+            .filter_map(|el| match attr {
+                Some(a) => el.value().attr(a).map(str::to_string),
+                None => Some(el.text().collect::<String>().trim().to_string()),
+            })
+            .collect())
+    }
+
+    fn wp_episodes(html: &str) -> Vec<(u32, u32, Vec<String>)> {
+        extract_wp_series_episodes(html, "https://x.test", &[])
+            .into_iter()
+            .map(|e| (e.season.unwrap(), e.episode.unwrap(), parse_link_data(&e.data)))
+            .collect()
+    }
+
+    #[test]
+    fn dot_selects_the_block_itself() {
+        let a = "<a href=\"/x\"><p>Name</p></a>";
+        assert_eq!(select_first(a, ".", Some("href")).as_deref(), Some("/x"));
+        assert_eq!(select_first(a, ".", None).as_deref(), Some("Name"));
+        let opt = "<option value=\"3\">E3</option>";
+        assert_eq!(select_first(opt, ".", Some("value")).as_deref(), Some("3"));
+    }
+
+    #[test]
+    fn root_relative_urls_use_the_origin() {
+        assert_eq!(fix_url("https://a.test/embed/abc?x=1", "/e/9"), "https://a.test/e/9");
+        assert_eq!(fix_url("https://a.test?x=1", "/e/9"), "https://a.test/e/9");
+        assert_eq!(fix_url("https://a.test/", "/e/9"), "https://a.test/e/9");
+        assert_eq!(fix_url("https://a.test", "e/9"), "https://a.test/e/9");
+    }
+
+    #[test]
+    fn unpacks_base_36_and_62() {
+        let packed = |p: &str, radix: u32| {
+            let dict = (0..62).map(|i| format!("w{i}")).collect::<Vec<_>>().join("|");
+            unpack_js(&format!("eval(function(p,a,c,k,e,d){{}}('{p}',{radix},62,'{dict}'.split('|'),0,{{}}))"))
+        };
+        assert_eq!(packed("1 z", 36).as_deref(), Some("w1 w35"));
+        assert_eq!(packed("a A Z", 62).as_deref(), Some("w10 w36 w61"));
+    }
+
+    #[test]
+    fn wp_links_stay_with_their_own_episode() {
+        let one = |u: &str| vec![format!("https://hubcloud.test/{u}")];
+        assert_eq!(
+            wp_episodes(
+                "<h4>Episode 1</h4><a href=\"https://hubcloud.test/a\">G-Direct</a> | \
+                 <a href=\"https://hubcloud.test/a2\">V-Cloud</a>\
+                 <h4>Episode 2</h4><a href=\"https://hubcloud.test/b\">G-Direct</a>\
+                 <p>Full pack</p><a href=\"https://hubcloud.test/zip\">Zip</a>"
+            ),
+            vec![(1, 1, [one("a"), one("a2")].concat()), (1, 2, one("b"))]
+        );
+        assert_eq!(
+            wp_episodes(
+                "<h3>Season 1 720p</h3><a href=\"https://hubcloud.test/a\">Zip</a>\
+                 <h3>Season 2 720p</h3><a href=\"https://hubcloud.test/b\">Zip</a>"
+            ),
+            vec![(1, 1, one("a")), (2, 1, one("b"))]
+        );
+    }
+
+    #[test]
+    fn wp_context_cut_inside_a_letter_does_not_panic() {
+        for pad in ["", "x", "xx"] {
+            let html = format!("{}{pad}<a href=\"https://hubcloud.test/a\">Get</a>", "ह".repeat(100));
+            assert_eq!(wp_episodes(&html).len(), 1);
+        }
+    }
+
+    #[test]
+    fn tv_type_comes_from_title_and_url() {
+        assert_eq!(detect_tv_type("Inception (2010)", "https://x.test/inception", "Movie"), "Movie");
+        assert_eq!(detect_tv_type("Dark Season 1", "https://x.test/dark", "Movie"), "TvSeries");
+    }
 
     #[test]
     fn parses_season_and_episode_formats() {

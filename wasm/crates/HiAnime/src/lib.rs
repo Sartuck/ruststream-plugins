@@ -8,7 +8,7 @@ const NAME: &str = "HiAnime";
 #[derive(Default)]
 pub struct HiAnime;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("flw-item"))
         .into_iter()
         .filter_map(|card| {
@@ -19,11 +19,23 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let fdi = select_first(card, "span.fdi-item", None)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let tv_type = if fdi == "movie" {
+                "AnimeMovie"
+            } else if fdi == "ova" || fdi == "ona" || fdi == "special" {
+                "OVA"
+            } else if fdi == "tv" {
+                "Anime"
+            } else {
+                default_type
+            };
             Some(SearchResponse {
                 name: title,
                 url: fix_url(MAIN_URL, &href),
                 api_name: NAME.into(),
-                tv_type: "Anime".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             })
@@ -39,28 +51,87 @@ impl Provider for HiAnime {
             lang: "en".into(),
             supported_types: vec!["Anime".into(), "AnimeMovie".into(), "OVA".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Recently Updated".into(),
+                    data: "recently-updated?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Most Popular".into(),
+                    data: "most-popular?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Airing".into(),
+                    data: "top-airing?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movie?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Series".into(),
+                    data: "tv?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "OVA".into(),
+                    data: "ova?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "ONA".into(),
+                    data: "ona?page=".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Special".into(),
+                    data: "special?page=".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let url = if req.data.is_empty() {
             format!("{MAIN_URL}/recently-updated?page={page}")
-        } else if req.data.starts_with("http") {
-            format!("{}{page}", req.data)
         } else {
-            format!("{MAIN_URL}/{}{page}", req.data.trim_start_matches('/'))
+            let base = if req.data.starts_with("http") {
+                req.data.clone()
+            } else {
+                format!("{MAIN_URL}/{}", req.data.trim_start_matches('/'))
+            };
+            if base.ends_with('=') {
+                format!("{base}{page}")
+            } else if base.contains('?') {
+                format!("{base}&page={page}")
+            } else {
+                format!("{base}?page={page}")
+            }
+        };
+        let d_low = req.data.to_ascii_lowercase();
+        let default_type = if d_low.contains("movie") {
+            "AnimeMovie"
+        } else if d_low.contains("ova") || d_low.contains("ona") || d_low.contains("special") {
+            "OVA"
+        } else {
+            "Anime"
         };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
-                    "Latest Episodes".into()
+                    "Recently Updated".into()
                 } else {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -69,7 +140,7 @@ impl Provider for HiAnime {
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/search?keyword={}&page={page}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Anime"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -118,11 +189,22 @@ impl Provider for HiAnime {
             }
         }
 
+        let info_text = select_all(&html, ".anisc-info .name, .film-stats .item, span.item", None)
+            .join(" ")
+            .to_ascii_lowercase();
+        let tv_type = if info_text.contains("movie") {
+            "AnimeMovie"
+        } else if info_text.contains("ova") || info_text.contains("ona") || info_text.contains("special") {
+            "OVA"
+        } else {
+            "Anime"
+        };
+
         Ok(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: "Anime".into(),
+            tv_type: tv_type.into(),
             plot,
             poster_url: poster,
             episodes,

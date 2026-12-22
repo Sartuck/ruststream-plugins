@@ -7,7 +7,7 @@ const NAME: &str = "Cinemacity";
 #[derive(Default)]
 pub struct Cinemacity;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("dar-short_item"))
         .into_iter()
         .filter_map(|card| {
@@ -20,12 +20,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "div.dar-short_bg a", Some("href"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let is_series = href.to_ascii_lowercase().contains("/tv-series/");
+            let cat_default = if href.to_ascii_lowercase().contains("/tv-series/") {
+                "TvSeries"
+            } else {
+                default_type
+            };
+            let tv_type = detect_tv_type(&title, &href, cat_default);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+                tv_type,
                 poster_url: poster,
                 ..Default::default()
             })
@@ -41,6 +46,14 @@ impl Provider for Cinemacity {
             lang: "en".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Movies".into(), data: "movies".into(), horizontal_images: false },
+                MainPageRequest { name: "TV Series".into(), data: "tv-series".into(), horizontal_images: false },
+                MainPageRequest { name: "Top Rated".into(), data: "top-movies".into(), horizontal_images: false },
+                MainPageRequest { name: "Action".into(), data: "action".into(), horizontal_images: false },
+                MainPageRequest { name: "Comedy".into(), data: "comedy".into(), horizontal_images: false },
+                MainPageRequest { name: "Drama".into(), data: "drama".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -48,22 +61,24 @@ impl Provider for Cinemacity {
         let data = if req.data.is_empty() {
             "movies"
         } else {
-            req.data.trim_start_matches('/')
+            req.data.trim_matches('/')
         };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{data}")
         } else {
             format!("{MAIN_URL}/{data}/page/{page}")
         };
+        let default_type = if data.contains("tv-series") { "TvSeries" } else { "Movie" };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Movies".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -73,7 +88,7 @@ impl Provider for Cinemacity {
             url_encode(query)
         );
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -85,7 +100,7 @@ impl Provider for Cinemacity {
         let plot = og_meta(&html, "og:description");
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
         let is_series = url.to_ascii_lowercase().contains("/tv-series/")
-            || detect_tv_type(&title, url, &html, "Movie") == "TvSeries";
+            || detect_tv_type(&title, url, "Movie") == "TvSeries";
 
         let mut episodes = Vec::new();
         if is_series {

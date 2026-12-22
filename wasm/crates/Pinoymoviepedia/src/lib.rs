@@ -7,7 +7,7 @@ const NAME: &str = "Pinoymoviepedia";
 #[derive(Default)]
 pub struct Pinoymoviepedia;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     let mut results = Vec::new();
     for card in extract_blocks(html, "article", None) {
         let Some(title) = select_first(card, "h3 > a", None) else {
@@ -26,11 +26,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             }
         }
         let quality = select_first(card, "span.quality", None);
+        let full_url = fix_url(MAIN_URL, &href);
+        let tv_type = if full_url.contains("/tvshows/") || full_url.contains("/series/") {
+            "TvSeries".into()
+        } else {
+            default_type.into()
+        };
         results.push(SearchResponse {
             name: title,
-            url: fix_url(MAIN_URL, &href),
+            url: full_url,
             api_name: NAME.into(),
-            tv_type: "Movie".into(),
+            tv_type,
             poster_url: poster.map(|p| fix_url(MAIN_URL, &p)),
             quality,
             ..Default::default()
@@ -45,8 +51,30 @@ impl Provider for Pinoymoviepedia {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "fil".into(),
-            supported_types: vec!["Movie".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "trending".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "tvshows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "ratings".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -58,14 +86,20 @@ impl Provider for Pinoymoviepedia {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let default_type = if path.contains("tvshow") || path.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Trending".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
@@ -80,12 +114,18 @@ impl Provider for Pinoymoviepedia {
             let Some(href) = select_first(item, "div.title > a", Some("href")) else {
                 continue;
             };
+            let full_url = fix_url(MAIN_URL, &href);
+            let tv_type = if full_url.contains("/tvshows/") || full_url.contains("/series/") {
+                "TvSeries"
+            } else {
+                "Movie"
+            };
             let poster = select_first(item, "img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
             results.push(SearchResponse {
                 name: title,
-                url: fix_url(MAIN_URL, &href),
+                url: full_url,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 ..Default::default()
             });
@@ -103,20 +143,61 @@ impl Provider for Pinoymoviepedia {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.wp-content > p", None);
 
-        Ok(LoadResponse {
-            name: title.clone(),
-            url: url.into(),
-            api_name: NAME.into(),
-            tv_type: "Movie".into(),
-            plot,
-            poster_url: poster,
-            episodes: vec![Episode {
+        let mut episodes = Vec::new();
+        for (s_idx, se_block) in extract_blocks(&html, "div", Some("se-c")).into_iter().enumerate() {
+            let season_num = select_first(se_block, "span.se-t", None)
+                .and_then(|s| s.trim().parse::<u32>().ok().or_else(|| parse_season_number(&s)))
+                .unwrap_or((s_idx + 1) as u32);
+            for (e_idx, li) in extract_blocks(se_block, "li", None).into_iter().enumerate() {
+                let Some(href) = select_first(li, "div.episodiotitle a", Some("href"))
+                    .or_else(|| select_first(li, "a", Some("href")))
+                else {
+                    continue;
+                };
+                let full_ep = fix_url(MAIN_URL, &href);
+                if full_ep.is_empty() {
+                    continue;
+                }
+                let ep_name = select_first(li, "div.episodiotitle a", None)
+                    .or_else(|| select_first(li, "a", None));
+                let numerando = select_first(li, "div.numerando", None).unwrap_or_default();
+                let (num_s, num_e) = if let Some((s_str, e_str)) = numerando.split_once('-') {
+                    (s_str.trim().parse::<u32>().ok(), e_str.trim().parse::<u32>().ok())
+                } else {
+                    (None, None)
+                };
+                let s_num = num_s.unwrap_or(season_num);
+                let e_num = num_e
+                    .or_else(|| ep_name.as_deref().and_then(parse_episode_number))
+                    .unwrap_or((e_idx + 1) as u32);
+                episodes.push(Episode {
+                    data: full_ep,
+                    name: ep_name.or_else(|| Some(format!("Episode {e_num}"))),
+                    season: Some(s_num),
+                    episode: Some(e_num),
+                });
+            }
+        }
+        let is_series = !episodes.is_empty() || url.contains("/tvshows/") || url.contains("/series/");
+        if episodes.is_empty() {
+            episodes.push(Episode {
                 data: url.into(),
-                name: Some(title),
+                name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
-                ..Default::default()
-            }],
+            });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
+        }
+
+        Ok(LoadResponse {
+            name: title,
+            url: url.into(),
+            api_name: NAME.into(),
+            tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+            plot,
+            poster_url: poster,
+            episodes,
             ..Default::default()
         })
     }

@@ -10,7 +10,7 @@ const NAME: &str = "Coflix";
 #[derive(Default)]
 pub struct Coflix;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("md-manga-card"))
         .into_iter()
         .filter_map(|card| {
@@ -19,12 +19,22 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "a > img", Some("src"))
                 .map(|p| fix_url(MAIN_URL, &p));
             let quality = select_first(card, "span.md-card-badge.quality", None);
-            let is_series = href.contains("/series/") || href.contains("/doramas/") || href.contains("/animes/");
+            let tv_type = if href.contains("/animes/") {
+                "Anime"
+            } else if href.contains("/doramas/") {
+                "AsianDrama"
+            } else if href.contains("/series/") {
+                "TvSeries"
+            } else if href.contains("/films/") {
+                "Movie"
+            } else {
+                default_type
+            };
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: if is_series { "TvSeries".into() } else { "Movie".into() },
+                tv_type: tv_type.into(),
                 poster_url: poster,
                 quality,
                 ..Default::default()
@@ -71,8 +81,14 @@ impl Provider for Coflix {
             name: NAME.into(),
             main_url: MAIN_URL.into(),
             lang: "fr".into(),
-            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into()],
+            supported_types: vec!["Movie".into(), "TvSeries".into(), "Anime".into(), "AsianDrama".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest { name: "Films".into(), data: "films".into(), horizontal_images: false },
+                MainPageRequest { name: "Séries".into(), data: "series".into(), horizontal_images: false },
+                MainPageRequest { name: "Animés".into(), data: "animes".into(), horizontal_images: false },
+                MainPageRequest { name: "Doramas".into(), data: "doramas".into(), horizontal_images: false },
+            ],
         }
     }
 
@@ -87,22 +103,32 @@ impl Provider for Coflix {
         } else {
             format!("{MAIN_URL}/{data}/page/{page}/")
         };
+        let default_type = if data.contains("animes") {
+            "Anime"
+        } else if data.contains("doramas") {
+            "AsianDrama"
+        } else if data.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Films".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
-            has_next: true,
+            has_next,
         })
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/recherche/?s={}&paged={page}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {

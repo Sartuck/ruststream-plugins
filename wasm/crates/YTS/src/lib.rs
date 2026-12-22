@@ -37,11 +37,42 @@ impl Provider for Yts {
             lang: "en".into(),
             supported_types: vec!["Movie".into(), "Torrent".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Latest".into(),
+                    data: "browse-movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "4K Movies".into(),
+                    data: "browse-movies/0/2160p/all/0/latest/0/all".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "1080p Movies".into(),
+                    data: "browse-movies/0/1080p/all/0/latest/0/all".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Top Rated".into(),
+                    data: "browse-movies/0/all/all/0/rating/0/all".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Trending".into(),
+                    data: "browse-movies/0/all/all/0/seeds/0/all".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "browse-movies" } else { req.data.as_str() };
+        let data = if req.data.is_empty() {
+            "browse-movies"
+        } else {
+            req.data.trim_matches('/')
+        };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{data}")
         } else {
@@ -53,7 +84,7 @@ impl Provider for Yts {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Latest".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })

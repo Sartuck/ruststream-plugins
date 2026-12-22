@@ -7,7 +7,7 @@ const NAME: &str = "Netcinez";
 #[derive(Default)]
 pub struct Netcinez;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "div", Some("movie"))
         .into_iter()
         .filter_map(|card| {
@@ -16,13 +16,19 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
             let poster = select_first(card, "img", Some("data-src"))
                 .or_else(|| select_first(card, "img", Some("src")))
                 .map(|p| fix_url(MAIN_URL, &p));
-            let tv_type = if href.contains("/tvshows/") { "TvSeries" } else { "Movie" };
+            let tv_type = if href.contains("/tvshows/") {
+                "TvSeries".into()
+            } else {
+                detect_tv_type(&title, &href, default_type)
+            };
+            let year = extract_year(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: tv_type.into(),
+                tv_type,
                 poster_url: poster,
+                year,
                 ..Default::default()
             })
         })
@@ -37,23 +43,69 @@ impl Provider for Netcinez {
             lang: "pt-br".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Últimas Atualizações".into(),
+                    data: "category/ultimos-filmes".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Filmes".into(),
+                    data: "category/filmes".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Séries".into(),
+                    data: "tvshows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Ação".into(),
+                    data: "category/acao".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Comédia".into(),
+                    data: "category/comedia".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Drama".into(),
+                    data: "category/drama".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Terror".into(),
+                    data: "category/terror".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
-        let data = if req.data.is_empty() { "category/ultimos-filmes" } else { req.data.as_str() };
+        let data = if req.data.is_empty() {
+            "category/ultimos-filmes"
+        } else {
+            req.data.trim_matches('/')
+        };
         let url = if page <= 1 {
             format!("{MAIN_URL}/{data}")
         } else {
             format!("{MAIN_URL}/{data}/page/{page}/")
         };
+        let default_type = if data.contains("tvshows") || data.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "Últimas Atualizações".into() } else { req.name },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -62,7 +114,7 @@ impl Provider for Netcinez {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/?s={}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -100,6 +152,8 @@ impl Provider for Netcinez {
                 episode: Some(1),
                 ..Default::default()
             });
+        } else {
+            sort_and_dedup_episodes(&mut episodes);
         }
 
         Ok(LoadResponse {

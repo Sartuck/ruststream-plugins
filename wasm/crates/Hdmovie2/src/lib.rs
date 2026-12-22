@@ -9,7 +9,7 @@ const NAME: &str = "Hdmovie2";
 #[derive(Default)]
 pub struct Hdmovie2;
 
-fn parse_cards(html: &str) -> Vec<SearchResponse> {
+fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
     extract_blocks(html, "article", None)
         .into_iter()
         .filter_map(|card| {
@@ -21,13 +21,17 @@ fn parse_cards(html: &str) -> Vec<SearchResponse> {
                 .or_else(|| select_first(card, "div.poster img, img", Some("src")))
                 .filter(|s| !s.contains(".gif"))
                 .map(|p| fix_url(MAIN_URL, &p));
+            let tv_type = detect_tv_type(&title, &href, default_type);
+            let year = extract_year(&title);
+            let quality = extract_quality(&title);
             Some(SearchResponse {
                 name: title,
                 url: href,
                 api_name: NAME.into(),
-                tv_type: "Movie".into(),
+                tv_type,
                 poster_url: poster,
-                ..Default::default()
+                quality,
+                year,
             })
         })
         .collect()
@@ -41,6 +45,38 @@ impl Provider for Hdmovie2 {
             lang: "hi".into(),
             supported_types: vec!["Movie".into(), "TvSeries".into()],
             has_main_page: true,
+            main_pages: vec![
+                MainPageRequest {
+                    name: "Movies".into(),
+                    data: "movies".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "TV Shows".into(),
+                    data: "tvshows".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Bollywood".into(),
+                    data: "genre/bollywood".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hollywood".into(),
+                    data: "genre/hollywood".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "Hindi Dubbed".into(),
+                    data: "genre/hindi-dubbed".into(),
+                    horizontal_images: false,
+                },
+                MainPageRequest {
+                    name: "South Indian".into(),
+                    data: "genre/south-indian".into(),
+                    horizontal_images: false,
+                },
+            ],
         }
     }
 
@@ -55,8 +91,13 @@ impl Provider for Hdmovie2 {
         } else {
             format!("{MAIN_URL}/{path}/page/{page}")
         };
+        let default_type = if path.contains("tvshows") || path.contains("series") {
+            "TvSeries"
+        } else {
+            "Movie"
+        };
         let html = host::http_get(&url)?;
-        let list = parse_cards(&html);
+        let list = parse_cards(&html, default_type);
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() {
@@ -65,7 +106,7 @@ impl Provider for Hdmovie2 {
                     req.name
                 },
                 list,
-                is_horizontal_images: false,
+                is_horizontal_images: req.horizontal_images,
             }],
             has_next: true,
         })
@@ -74,7 +115,7 @@ impl Provider for Hdmovie2 {
     fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
         let url = format!("{MAIN_URL}/search/{}", url_encode(query));
         let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        Ok(parse_cards(&html, "Movie"))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
