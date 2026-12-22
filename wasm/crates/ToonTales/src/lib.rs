@@ -8,12 +8,12 @@ const NAME: &str = "ToonTales";
 pub struct ToonTales;
 
 fn parse_cards(html: &str) -> Vec<SearchResponse> {
-    extract_blocks(html, "div", Some("item"))
+    extract_blocks(html, "a", Some("class=\"c\""))
         .into_iter()
         .filter_map(|card| {
-            let title = select_first(card, "a > img", Some("alt"))?;
+            let title = select_first(card, "b", None)?;
             let href = fix_url(MAIN_URL, &select_first(card, "a", Some("href"))?);
-            let poster = select_first(card, "a > img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
+            let poster = select_first(card, "img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
             Some(SearchResponse {
                 name: title,
                 url: href,
@@ -87,11 +87,34 @@ impl Provider for ToonTales {
         })
     }
 
-    fn search(&self, query: &str, _page: u32) -> Result<Vec<SearchResponse>, String> {
-        let q = url_encode(query);
-        let url = format!("{MAIN_URL}/?s={q}");
-        let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+    // shortcut: matches series and character names only, the site's own title search needs a browser.
+    fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
+        if page > 1 {
+            return Ok(vec![]);
+        }
+        let html = host::http_get(&format!("{MAIN_URL}/"))?;
+        let query = query.trim().to_lowercase();
+        let mut out: Vec<SearchResponse> = Vec::new();
+        for link in extract_blocks(&html, "a", Some("href=")) {
+            let Some(href) = select_first(link, "a", Some("href")) else { continue };
+            if !href.starts_with("/series/") && !href.starts_with("/characters/") {
+                continue;
+            }
+            let title = select_first(link, "a", None).unwrap_or_default();
+            let title = title.trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace());
+            let url = fix_url(MAIN_URL, &href);
+            if title.to_lowercase().contains(&query) && !out.iter().any(|r| r.url == url) {
+                out.push(SearchResponse {
+                    name: title.into(),
+                    url,
+                    api_name: NAME.into(),
+                    tv_type: "Cartoon".into(),
+                    ..Default::default()
+                });
+            }
+        }
+        out.extend(parse_cards(&html).into_iter().filter(|c| c.name.to_lowercase().contains(&query)));
+        Ok(out)
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -102,27 +125,26 @@ impl Provider for ToonTales {
         let year = extract_year(&title).or_else(|| plot.as_deref().and_then(extract_year));
 
         let mut episodes = Vec::new();
-        for (idx, ep_block) in extract_blocks(&html, "article", None)
-            .into_iter()
-            .chain(extract_blocks(&html, "li", Some("episode")))
-            .enumerate()
-        {
-            if let Some(href) = select_first(ep_block, "a", Some("href")) {
-                let full = fix_url(MAIN_URL, &href);
-                if full.is_empty() || full == url {
-                    continue;
+        if !url.contains("/short/") {
+            let mut cards = parse_cards(&html);
+            // shortcut: first 8 pages of a series, enough for all but the biggest ones.
+            for page in 2..=8 {
+                if !html.contains("/page/2/") {
+                    break;
                 }
-                let ep_title = select_first(ep_block, "h2, h3, a", None).unwrap_or_default();
-                let (s, e) = parse_season_episode(&format!("{ep_title} {full}"));
+                let Ok(next) = host::http_get(&format!("{}/page/{page}/", url.trim_end_matches('/'))) else { break };
+                let more = parse_cards(&next);
+                if more.is_empty() {
+                    break;
+                }
+                cards.extend(more);
+            }
+            for (idx, card) in cards.into_iter().enumerate() {
                 episodes.push(Episode {
-                    data: full,
-                    name: if ep_title.is_empty() {
-                        Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32)))
-                    } else {
-                        Some(ep_title)
-                    },
-                    season: Some(s.unwrap_or(1)),
-                    episode: Some(e.unwrap_or((idx + 1) as u32)),
+                    data: card.url,
+                    name: Some(card.name),
+                    season: Some(1),
+                    episode: Some((idx + 1) as u32),
                 });
             }
         }
@@ -133,8 +155,6 @@ impl Provider for ToonTales {
                 season: Some(1),
                 episode: Some(1),
             });
-        } else {
-            sort_and_dedup_episodes(&mut episodes);
         }
 
         Ok(LoadResponse {
@@ -151,19 +171,14 @@ impl Provider for ToonTales {
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
         let html = host::http_get(data)?;
-        let file = between(&html, "file: \"", "\"")
-            .or_else(|| between(&html, "file:\"", "\""))
-            .or_else(|| between(&html, "file: '", "'"))
-            .map(str::trim)
-            .filter(|s| !s.is_empty());
-        let Some(video_url) = file else {
+        let Some(video_url) = og_meta(&html, "og:video") else {
             return Ok(vec![]);
         };
         let is_m3u8 = video_url.contains(".m3u8");
         Ok(label_links(vec![ExtractorLink {
             source: NAME.into(),
             name: NAME.into(),
-            url: video_url.into(),
+            url: video_url,
             referer: String::new(),
             quality: 720,
             is_m3u8,

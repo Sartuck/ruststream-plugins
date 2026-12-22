@@ -121,7 +121,7 @@ impl Provider for Animexin {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.entry-content", None);
         let spe = select_first(&html, ".spe", None).unwrap_or_default();
-        let is_movie = spe.contains("AnimeMovie");
+        let is_movie = spe.contains("Movie");
 
         let mut episodes = Vec::new();
         if is_movie {
@@ -136,7 +136,8 @@ impl Provider for Animexin {
                 ..Default::default()
             });
         } else {
-            for (idx, li) in extract_blocks(&html, "li", None).into_iter().enumerate() {
+            let list_html = extract_blocks(&html, "div", Some("eplister")).into_iter().next().unwrap_or(&html);
+            for (idx, li) in extract_blocks(list_html, "li", None).into_iter().enumerate() {
                 if !li.contains("epl-num") && !li.contains("epl-title") {
                     continue;
                 }

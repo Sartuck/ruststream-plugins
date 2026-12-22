@@ -2,7 +2,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::Value;
 
-const MAIN_URL: &str = "https://hianime.at";
+const MAIN_URL: &str = "https://hianime.fm";
 const NAME: &str = "HiAnime";
 
 #[derive(Default)]
@@ -248,6 +248,17 @@ impl Provider for HiAnime {
                 }
             }
             if let Some(servers_html) = val.get("html").and_then(|v| v.as_str()) {
+                for hash in select_all(servers_html, "[data-hash]", Some("data-hash")) {
+                    let Ok(url) = host::base64_decode(&hash) else { continue };
+                    links.push(ExtractorLink {
+                        source: NAME.into(),
+                        name: "HiAnime".into(),
+                        url,
+                        referer: format!("{MAIN_URL}/"),
+                        quality: 1080,
+                        ..Default::default()
+                    });
+                }
                 for server_id in select_all(servers_html, "[data-id]", Some("data-id")) {
                     if server_id.trim().is_empty() {
                         continue;

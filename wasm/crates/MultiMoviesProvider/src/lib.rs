@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://multimovies.garden";
+const MAIN_URL: &str = "https://m1.multimovies.bar";
 const NAME: &str = "MultiMovies";
 
 #[derive(Default)]
@@ -209,9 +209,10 @@ impl Provider for MultiMoviesProvider {
         for src in select_all(&html, "iframe", Some("src"))
             .into_iter()
             .chain(select_all(&html, "iframe", Some("data-src")))
+            .chain(select_all(&html, ".server-chip[data-url]", Some("data-url")))
         {
             let u = fix_url(MAIN_URL, &src);
-            if u.is_empty() { continue; }
+            if u.is_empty() || src == "about:blank" { continue; }
             links.push(ExtractorLink {
                 source: NAME.into(),
                 name: "Embed".into(),

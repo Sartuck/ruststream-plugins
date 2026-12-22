@@ -235,7 +235,7 @@ impl Provider for Cinefreak {
                     });
                 }
             }
-            return Ok(links);
+            return Ok(resolve_links_list(links, MAIN_URL));
         }
 
         let html = host::http_request("GET", data, Some(default_headers()), None)?;

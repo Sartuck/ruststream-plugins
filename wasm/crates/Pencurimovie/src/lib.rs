@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://ww21.pencurimovie.sbs";
+const MAIN_URL: &str = "https://ww44.pencurimovie.baby";
 const NAME: &str = "Pencurimovie";
 
 #[derive(Default)]

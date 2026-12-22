@@ -2,7 +2,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use std::collections::HashMap;
 
-const MAIN_URL: &str = "https://megakino5.org";
+const MAIN_URL: &str = "https://megakino33.com";
 const NAME: &str = "Megakino";
 
 #[derive(Default)]

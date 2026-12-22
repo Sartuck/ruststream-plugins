@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://netcinez.si";
+const MAIN_URL: &str = "https://netcine.cv";
 const NAME: &str = "Netcinez";
 
 #[derive(Default)]

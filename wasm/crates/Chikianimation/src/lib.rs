@@ -114,7 +114,8 @@ impl Provider for Chikianimation {
         );
 
         let mut episodes = Vec::new();
-        for (idx, li) in extract_blocks(&html, "li", None).into_iter().enumerate() {
+        let list_html = extract_blocks(&html, "div", Some("eplister")).into_iter().next().unwrap_or(&html);
+        for (idx, li) in extract_blocks(list_html, "li", None).into_iter().enumerate() {
             if !li.contains("epl-num") && !li.contains("num-epi") && !li.contains("epl-title") {
                 continue;
             }

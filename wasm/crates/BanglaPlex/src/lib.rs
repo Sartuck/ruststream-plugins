@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://banglaplex.click";
+const MAIN_URL: &str = "https://banglaplex.one";
 const NAME: &str = "BanglaPlex";
 
 #[derive(Default)]

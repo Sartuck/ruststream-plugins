@@ -2,7 +2,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::Value;
 
-const MAIN_URL: &str = "https://reanime.to";
+const MAIN_URL: &str = "https://reanime.cz";
 const NAME: &str = "Reanime";
 
 #[derive(Default)]

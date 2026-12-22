@@ -29,7 +29,7 @@ fn ajax_get_json(url: &str, referer: &str) -> Result<Value, String> {
 }
 
 fn parse_cards(html: &str) -> Vec<SearchResponse> {
-    extract_blocks(html, "div", Some("class=\"item\""))
+    extract_blocks(html, "div", Some("class=\"item"))
         .into_iter()
         .filter_map(|card| {
             let title = select_first(card, "a.name.d-title", None)

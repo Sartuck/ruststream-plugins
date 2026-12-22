@@ -4,7 +4,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::Value;
 
-const MAIN_URL: &str = "https://dudefilms.sarl";
+const MAIN_URL: &str = "https://dudefilms.tours";
 const NAME: &str = "Dudefilms";
 
 #[derive(Default)]

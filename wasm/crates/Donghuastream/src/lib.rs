@@ -191,8 +191,10 @@ impl Provider for Donghuastream {
         episodes.reverse();
 
         if episodes.is_empty() {
-            for (idx, href) in select_all(&html, ".eplister li > a", Some("href"))
+            // Finished shows can have an empty list; the first/latest buttons still work.
+            for (idx, href) in select_all(&html, ".eplister li > a, .inepcx a", Some("href"))
                 .into_iter()
+                .filter(|href| href != "#")
                 .enumerate()
             {
                 let full = fix_url(MAIN_URL, &href);

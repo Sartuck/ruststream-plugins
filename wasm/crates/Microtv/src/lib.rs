@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://new.microtv.st";
+const MAIN_URL: &str = "https://microtv.cv";
 const NAME: &str = "Microtv";
 
 #[derive(Default)]

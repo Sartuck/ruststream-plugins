@@ -131,7 +131,7 @@ impl Provider for Animesalt {
         headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
         let resp = host::http_request("POST", &url, Some(headers), Some(&body))?;
         let val: Value = serde_json::from_str(&resp).unwrap_or(Value::Null);
-        let html = val.get("data").and_then(|v| v.as_str()).unwrap_or(&resp);
+        let html = val.pointer("/data/content").or_else(|| val.get("data")).and_then(|v| v.as_str()).unwrap_or(&resp);
         Ok(parse_cards(html))
     }
 

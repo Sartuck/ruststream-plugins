@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://4khdhub.dad";
+const MAIN_URL: &str = "https://4khdhub.lol";
 const NAME: &str = "4K HDHUB";
 
 #[derive(Default)]

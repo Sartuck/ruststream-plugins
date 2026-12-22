@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://vegamovies.latino";
+const MAIN_URL: &str = "https://vegamoviez.im";
 const NAME: &str = "VegaMovies";
 
 #[derive(Default)]
@@ -130,14 +130,12 @@ impl Provider for VegaMovies {
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
-        let q = url_encode(query);
-        let url = if page <= 1 {
-            format!("{MAIN_URL}/?s={q}")
-        } else {
-            format!("{MAIN_URL}/page/{page}/?s={q}")
-        };
-        let html = host::http_get(&url)?;
-        Ok(parse_cards(&html, "Movie"))
+        let url = format!(
+            "{MAIN_URL}/ts-search.php?q={}&query_by=post_title&per_page=18&page={}",
+            url_encode(query),
+            page.max(1)
+        );
+        Ok(typesense_cards(&host::http_get(&url)?, MAIN_URL, NAME))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -162,6 +160,7 @@ impl Provider for VegaMovies {
                 }
                 let lower = full.to_ascii_lowercase();
                 if lower.contains("vcloud")
+                    || lower.contains("nexdrive")
                     || lower.contains("gdirect")
                     || lower.contains("hubcloud")
                     || lower.contains("fastdl")
@@ -206,6 +205,17 @@ impl Provider for VegaMovies {
                     referer: format!("{MAIN_URL}/"),
                     quality: 1080,
                     is_m3u8: item.to_ascii_lowercase().contains(".m3u8"),
+                    ..Default::default()
+                });
+                continue;
+            }
+            if !item.starts_with(MAIN_URL) {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: item,
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
                     ..Default::default()
                 });
                 continue;

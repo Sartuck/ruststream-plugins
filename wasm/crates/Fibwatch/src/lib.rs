@@ -2,7 +2,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::Value;
 
-const MAIN_URL: &str = "https://fibwatch.top";
+const MAIN_URL: &str = "https://fibwatch.art";
 const NAME: &str = "FibWatch";
 
 #[derive(Default)]

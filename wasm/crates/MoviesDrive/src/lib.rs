@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://moviesdrive.cv";
+const MAIN_URL: &str = "https://new7.moviesdrive.cyou";
 const NAME: &str = "MoviesDrive";
 
 #[derive(Default)]
@@ -107,9 +107,8 @@ impl Provider for MoviesDrive {
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
-        let url = format!("{MAIN_URL}/search.php?q={}&page={page}", url_encode(query));
-        let html = host::http_get(&url)?;
-        Ok(parse_cards(&html, "Movie"))
+        let url = format!("{MAIN_URL}/search.php?q={}&page={}", url_encode(query), page.max(1));
+        Ok(typesense_cards(&host::http_get(&url)?, MAIN_URL, NAME))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
@@ -162,7 +161,7 @@ impl Provider for MoviesDrive {
         }
 
         let html = host::http_get(data)?;
-        for href in select_all(&html, "h5 > a, a[href*=\"gdflix\"], a[href*=\"hubcloud\"]", Some("href")) {
+        for href in select_all(&html, "h5 a[href*=\"/archive/\"], a[href*=\"mdrive\"], a[href*=\"gdflix\"], a[href*=\"hubcloud\"]", Some("href")) {
             let u = fix_url(MAIN_URL, &href);
             if u.is_empty() || u == data { continue; }
             links.push(ExtractorLink {

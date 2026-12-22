@@ -211,7 +211,7 @@ impl Provider for Pmsm {
             let embed = val
                 .get("embed_url")
                 .and_then(|v| v.as_str())
-                .map(str::to_string)
+                .map(|v| select_first(v, "iframe", Some("src")).unwrap_or_else(|| v.to_string()))
                 .or_else(|| select_first(&resp, "iframe", Some("src")));
             if let Some(raw_url) = embed {
                 let full = fix_url(MAIN_URL, &raw_url);

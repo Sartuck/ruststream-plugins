@@ -19,7 +19,7 @@ impl Provider for OnePace {
             main_pages: vec![
                 MainPageRequest {
                     name: "One Pace Arcs".into(),
-                    data: "watch".into(),
+                    data: "series".into(),
                     horizontal_images: false,
                 },
             ],
@@ -28,7 +28,7 @@ impl Provider for OnePace {
 
     fn get_main_page(&self, page: u32, req: MainPageRequest) -> Result<HomePageResponse, String> {
         let path = if req.data.is_empty() {
-            "watch"
+            "series"
         } else {
             req.data.trim_matches('/')
         };

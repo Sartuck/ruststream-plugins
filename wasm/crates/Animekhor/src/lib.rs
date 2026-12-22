@@ -125,7 +125,7 @@ impl Provider for Animekhor {
             .map(|p| fix_url(MAIN_URL, &p));
         let plot = select_first(&html, "div.entry-content", None);
         let spe = select_first(&html, ".spe", None).unwrap_or_default();
-        let is_movie = spe.contains("AnimeMovie");
+        let is_movie = spe.contains("Movie");
 
         let mut episodes = Vec::new();
         let list_html = extract_blocks(&html, "div", Some("eplister"))

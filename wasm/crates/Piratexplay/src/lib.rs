@@ -114,6 +114,7 @@ impl Provider for Piratexplay {
         for (idx, a_block) in extract_blocks(&html, "ul", Some("episodes"))
             .into_iter()
             .flat_map(|ul| extract_blocks(ul, "a", Some("href=")))
+            .chain(extract_blocks(&html, "a", Some("href=\"/episode/")))
             .chain(extract_blocks(&html, "div", Some("episodes")).into_iter().flat_map(|d| extract_blocks(d, "a", Some("href="))))
             .enumerate()
         {

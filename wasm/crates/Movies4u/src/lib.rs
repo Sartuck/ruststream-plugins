@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://new7.movies4u.clinic";
+const MAIN_URL: &str = "https://new11.movies4u.garden";
 const NAME: &str = "Movies4u";
 
 #[derive(Default)]
@@ -108,9 +108,8 @@ impl Provider for Movies4u {
     }
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
-        let url = format!("{MAIN_URL}/page/{page}/?s={}", url_encode(query));
-        let html = host::http_get(&url)?;
-        Ok(parse_cards(&html, "Movie"))
+        let url = format!("{MAIN_URL}/lookup.php?q={}&page={}&per_page=30", url_encode(query), page.max(1));
+        Ok(typesense_cards(&host::http_get(&url)?, MAIN_URL, NAME))
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {

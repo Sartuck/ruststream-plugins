@@ -195,7 +195,7 @@ impl Provider for Animeav1 {
             .unwrap_or(&html);
         let mut links = Vec::new();
         for u in extract_quoted_urls(embeds_block) {
-            if u.contains(".m3u8") || u.contains(".mp4") {
+            if u.starts_with("http") {
                 links.push(ExtractorLink {
                     source: NAME.into(),
                     name: NAME.into(),
@@ -207,7 +207,7 @@ impl Provider for Animeav1 {
                 });
             }
         }
-        Ok(label_links(links))
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

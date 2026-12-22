@@ -3,7 +3,7 @@ use ruststream_sdk::*;
 use serde_json::Value;
 use std::collections::HashMap;
 
-const MAIN_URL: &str = "https://new1.hdhub4u.free";
+const MAIN_URL: &str = "https://new18.hdhub4u.cl";
 const NAME: &str = "HDHub4U";
 
 #[derive(Default)]
@@ -172,7 +172,7 @@ impl Provider for HDhub4u {
             let mut links: Vec<String> = Vec::new();
             for href in select_all(
                 &html,
-                "a[href*=hblinks], a[href*=hubcloud], a[href*=hdstream4u], a[href*=hubstream]",
+                "a[href*=hubdrive], a[href*=hblinks], a[href*=hubcloud], a[href*=hdstream4u], a[href*=hubstream]",
                 Some("href"),
             ) {
                 let full = fix_url(MAIN_URL, &href);

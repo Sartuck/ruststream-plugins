@@ -244,6 +244,19 @@ impl Provider for Aniworld {
                 ..Default::default()
             });
         }
+        for btn in extract_blocks(&html, "button", Some("data-play-url")) {
+            let Some(target) = select_first(btn, "button", Some("data-play-url")) else { continue };
+            let provider = select_first(btn, "button", Some("data-provider-name")).unwrap_or_else(|| "Stream".into());
+            let language = select_first(btn, "button", Some("data-language-label")).unwrap_or_default();
+            links.push(ExtractorLink {
+                source: NAME.into(),
+                name: format!("{provider} {language}").trim().into(),
+                url: fix_url(MAIN_URL, &target),
+                referer: data.into(),
+                quality: 720,
+                ..Default::default()
+            });
+        }
         Ok(resolve_links_list(links, MAIN_URL))
     }
 }

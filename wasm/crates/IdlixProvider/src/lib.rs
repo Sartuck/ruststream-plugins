@@ -3,7 +3,7 @@ use ruststream_sdk::*;
 use serde_json::Value;
 use std::collections::HashMap;
 
-const MAIN_URL: &str = "https://z3.idlixku.com";
+const MAIN_URL: &str = "https://z4.idlixku.com";
 const NAME: &str = "Idlix";
 
 #[derive(Default)]
@@ -52,12 +52,14 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
             let kind = item
                 .get("type")
                 .or_else(|| item.get("mediaType"))
+                .or_else(|| item.get("contentType"))
+                .or_else(|| item.get("contentType"))
                 .and_then(|v| v.as_str())
                 .unwrap_or("movie");
             let tv_type = match kind.to_ascii_lowercase().as_str() {
                 "anime" => "Anime",
                 "drama" | "kdrama" | "asiandrama" => "AsianDrama",
-                "series" | "tv" | "tvseries" => "TvSeries",
+                "series" | "tv" | "tvseries" | "tv_series" => "TvSeries",
                 _ => "Movie",
             };
             let is_series = tv_type != "Movie";
@@ -69,6 +71,8 @@ fn parse_items(json_str: &str) -> Vec<SearchResponse> {
             let poster = item
                 .get("poster")
                 .or_else(|| item.get("poster_path"))
+                .or_else(|| item.get("posterPath"))
+                .or_else(|| item.get("posterPath"))
                 .or_else(|| item.get("image"))
                 .and_then(|v| v.as_str())
                 .map(fix_poster);
@@ -233,7 +237,7 @@ impl Provider for IdlixProvider {
         let tv_type = match kind.to_ascii_lowercase().as_str() {
             "anime" => "Anime",
             "drama" | "kdrama" | "asiandrama" => "AsianDrama",
-            "series" | "tv" | "tvseries" => "TvSeries",
+            "series" | "tv" | "tvseries" | "tv_series" => "TvSeries",
             _ => {
                 if episodes.is_empty() && !url.contains("/api/series/") {
                     "Movie"

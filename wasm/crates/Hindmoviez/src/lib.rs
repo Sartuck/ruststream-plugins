@@ -1,7 +1,7 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://hindmoviez.icu";
+const MAIN_URL: &str = "https://v5.hindmovie.im";
 const NAME: &str = "Hindmoviez";
 
 #[derive(Default)]
@@ -162,7 +162,7 @@ impl Provider for Hindmoviez {
         }
 
         let html = host::http_get(data)?;
-        for href in select_all(&html, "a.btn, a.button", Some("href")) {
+        for href in select_all(&html, "a.btn, a.button, a.maxbutton, a[href*=mvlink]", Some("href")) {
             let full = fix_url(MAIN_URL, &href);
             if full.starts_with("http") {
                 links.push(ExtractorLink {

@@ -8,14 +8,13 @@ const NAME: &str = "Topcartoons";
 pub struct Topcartoons;
 
 fn parse_cards(html: &str) -> Vec<SearchResponse> {
-    extract_blocks(html, "article", None)
+    extract_blocks(html, "a", Some("class=\"card\""))
         .into_iter()
+        .chain(extract_blocks(html, "a", Some("class=\"who\"")))
         .filter_map(|card| {
-            let title = select_first(card, "a > img", Some("alt"))?;
+            let title = select_first(card, "span.t", None)?;
             let href = fix_url(MAIN_URL, &select_first(card, "a", Some("href"))?);
-            let poster = select_first(card, "a img", Some("data-src"))
-                .or_else(|| select_first(card, "a img", Some("src")))
-                .map(|p| fix_url(MAIN_URL, &p));
+            let poster = select_first(card, "img", Some("src")).map(|p| fix_url(MAIN_URL, &p));
             Some(SearchResponse {
                 name: title,
                 url: href,
@@ -95,42 +94,34 @@ impl Provider for Topcartoons {
         })
     }
 
+    // shortcut: matches series names only, the site's own title search needs a browser.
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
-        let q = url_encode(query);
-        let url = if page <= 1 {
-            format!("{MAIN_URL}/?s={q}")
-        } else {
-            format!("{MAIN_URL}/page/{page}/?s={q}")
-        };
-        let html = host::http_get(&url)?;
-        Ok(parse_cards(&html))
+        if page > 1 {
+            return Ok(vec![]);
+        }
+        let html = host::http_get(&format!("{MAIN_URL}/serie/"))?;
+        let query = query.trim().to_lowercase();
+        Ok(parse_cards(&html).into_iter().filter(|c| c.name.to_lowercase().contains(&query)).collect())
     }
 
     fn load(&self, url: &str) -> Result<LoadResponse, String> {
         let html = host::http_get(url)?;
-        let title = select_first(&html, "div.header-content h1", None).unwrap_or_else(|| "Untitled".into());
-        let poster = select_first(&html, "a.blog-img img", Some("data-src"))
-            .or_else(|| select_first(&html, "a.blog-img img", Some("src")))
-            .map(|p| fix_url(MAIN_URL, &p));
-        let plot = select_first(&html, "div.entry-content", None);
+        let title = select_first(&html, "h1", None).unwrap_or_else(|| "Untitled".into());
+        let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
+        let plot = og_meta(&html, "og:description");
 
         let mut episodes = Vec::new();
-        for (idx, ep_html) in extract_blocks(&html, "article", None).into_iter().enumerate() {
-            let Some(href) = select_first(ep_html, "a", Some("href")) else { continue };
-            let Some(ep_name) = select_first(ep_html, "h3 a", None) else { continue };
-            let full = fix_url(MAIN_URL, &href);
-            let (s, e) = parse_season_episode(&format!("{ep_name} {full}"));
-            episodes.push(Episode {
-                data: full,
-                name: Some(ep_name),
-                season: Some(s.unwrap_or(1)),
-                episode: Some(e.unwrap_or((idx + 1) as u32)),
-                ..Default::default()
-            });
+        if url.contains("/serie/") {
+            for (idx, card) in parse_cards(&html).into_iter().filter(|c| c.url.contains("/cartoons/")).enumerate() {
+                episodes.push(Episode {
+                    data: card.url,
+                    name: Some(card.name),
+                    season: Some(1),
+                    episode: Some((idx + 1) as u32),
+                });
+            }
         }
-        sort_and_dedup_episodes(&mut episodes);
-        let tv_type = if episodes.is_empty() { "Movie" } else { "Cartoon" };
-        if episodes.is_empty() {
+                if episodes.is_empty() {
             episodes.push(Episode {
                 data: url.into(),
                 name: Some(title.clone()),
@@ -144,7 +135,7 @@ impl Provider for Topcartoons {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
-            tv_type: tv_type.into(),
+            tv_type: "Cartoon".into(),
             plot,
             poster_url: poster,
             episodes,
@@ -154,7 +145,7 @@ impl Provider for Topcartoons {
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
         let html = host::http_get(data)?;
-        let Some(video_url) = og_meta(&html, "og:video:url") else {
+        let Some(video_url) = og_meta(&html, "og:video") else {
             return Ok(vec![]);
         };
         let is_m3u8 = video_url.contains(".m3u8");

@@ -38,11 +38,13 @@ fn parse_catalog(html: &str) -> (Vec<SearchResponse>, bool) {
                         .to_string();
                     let url = item
                         .get("url")
+                        .or_else(|| item.get("title_url"))
                         .and_then(|v| v.as_str())
                         .map(|u| fix_url(MAIN_URL, u))?;
                     let poster = item
                         .get("poster")
                         .or_else(|| item.get("image"))
+                        .or_else(|| item.get("cover_url"))
                         .and_then(|v| v.as_str())
                         .map(|p| fix_url(MAIN_URL, p));
                     let kind = item.get("type").and_then(|v| v.as_str()).unwrap_or("");
@@ -144,6 +146,7 @@ impl Provider for Kimera {
             .to_string();
         let poster = info
             .get("poster")
+            .or_else(|| info.get("cover_url"))
             .and_then(|v| v.as_str())
             .map(|p| fix_url(MAIN_URL, p));
         let plot = info
@@ -157,35 +160,30 @@ impl Provider for Kimera {
             .map(|y| y as i32);
 
         let mut episodes = Vec::new();
-        if let Some(seasons) = val.get("seasons").and_then(|v| v.as_array()) {
-            for (s_idx, season) in seasons.iter().enumerate() {
-                let s_num = season
-                    .get("number")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or((s_idx + 1) as u64) as u32;
-                if let Some(eps) = season.get("episodes").and_then(|v| v.as_array()) {
-                    for (e_idx, ep) in eps.iter().enumerate() {
-                        let e_num = ep
-                            .get("number")
-                            .and_then(|v| v.as_u64())
-                            .unwrap_or((e_idx + 1) as u64) as u32;
-                        let ep_url = ep
-                            .get("url")
-                            .and_then(|v| v.as_str())
-                            .map(|u| fix_url(MAIN_URL, u))
-                            .unwrap_or_default();
-                        let ep_name = ep.get("name").and_then(|v| v.as_str()).map(str::to_string);
-                        if !ep_url.is_empty() {
-                            episodes.push(Episode {
-                                data: ep_url,
-                                name: ep_name,
-                                season: Some(s_num),
-                                episode: Some(e_num),
-                                ..Default::default()
-                            });
-                        }
-                    }
+        let id = url.trim_end_matches('/').rsplit('-').next().unwrap_or_default();
+        // shortcut: first 10 pages (30 episodes each) per title.
+        for page in 1..=10 {
+            if url.contains("/movies/") {
+                break;
+            }
+            let api = format!("{MAIN_URL}/api/titles/{id}/content?sort=asc&page={page}");
+            let Ok(body) = host::http_get(&api) else { break };
+            let content: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            for season in content.get("seasons").and_then(|v| v.as_array()).into_iter().flatten() {
+                let s_num = season.get("number").and_then(|v| v.as_f64()).unwrap_or(1.0) as u32;
+                for ep in season.get("items").and_then(|v| v.as_array()).into_iter().flatten() {
+                    let Some(ep_url) = ep.get("url").and_then(|v| v.as_str()) else { continue };
+                    episodes.push(Episode {
+                        data: fix_url(MAIN_URL, ep_url),
+                        name: ep.get("name").and_then(|v| v.as_str()).map(str::to_string),
+                        season: Some(s_num),
+                        episode: ep.get("number").and_then(|v| v.as_f64()).map(|n| n as u32),
+                    });
                 }
+            }
+            let more = content.get("has_next").and_then(|v| v.as_bool()).unwrap_or(false);
+            if !more {
+                break;
             }
         }
         let kind = info.get("type").and_then(|v| v.as_str()).unwrap_or("");
@@ -193,7 +191,7 @@ impl Provider for Kimera {
             "movie" => "Movie",
             "anime" => "Anime",
             "drama" => "AsianDrama",
-            "series" | "tv" => "TvSeries",
+            "series" | "serie" | "tv" => "TvSeries",
             _ => {
                 if episodes.is_empty() {
                     "Movie"
@@ -204,7 +202,7 @@ impl Provider for Kimera {
         };
         if episodes.is_empty() {
             episodes.push(Episode {
-                data: url.into(),
+                data: format!("{}/watch", url.trim_end_matches('/')),
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
@@ -228,6 +226,8 @@ impl Provider for Kimera {
         let html = host::http_get(data)?;
         let raw = extract_json_script(&html, "data-element=\"watch-data\"")
             .or_else(|| extract_json_script(&html, "id=\"watch-initial-data\""))
+            .or_else(|| extract_json_script(&html, "data-element=\"content-data\""))
+            .or_else(|| extract_json_script(&html, "id=\"content-data\""))
             .unwrap_or("{}");
         let val: Value = serde_json::from_str(raw).unwrap_or(Value::Null);
         let mut links = Vec::new();
@@ -254,7 +254,8 @@ impl Provider for Kimera {
                                 url: full.clone(),
                                 referer: format!("{MAIN_URL}/"),
                                 quality: 1080,
-                                is_m3u8: full.contains(".m3u8"),
+                                is_m3u8: full.contains(".m3u8")
+                                    || opt.get("type").and_then(|v| v.as_str()).is_some_and(|t| t.starts_with("hls")),
                                 ..Default::default()
                             });
                         }

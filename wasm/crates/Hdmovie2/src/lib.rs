@@ -3,7 +3,7 @@ use ruststream_sdk::*;
 use serde_json::Value;
 use std::collections::HashMap;
 
-const MAIN_URL: &str = "https://hdmovie2a.app";
+const MAIN_URL: &str = "https://hdmovie2a.world";
 const NAME: &str = "Hdmovie2";
 
 #[derive(Default)]
@@ -211,6 +211,24 @@ impl Provider for Hdmovie2 {
                     ..Default::default()
                 });
             }
+        }
+
+        for href in select_all(&html, "li.dooplay_player_option a[data-source]", Some("data-source"))
+            .into_iter()
+            .chain(select_all(&html, "a[href*=\"hdm.im\"]", Some("href")))
+        {
+            if links.iter().any(|l: &ExtractorLink| l.url == href) {
+                continue;
+            }
+            links.push(ExtractorLink {
+                source: NAME.into(),
+                name: "Download/Stream".into(),
+                is_m3u8: href.contains(".m3u8"),
+                url: href,
+                referer: format!("{MAIN_URL}/"),
+                quality: 720,
+                ..Default::default()
+            });
         }
 
         let mut headers = HashMap::new();

@@ -1,19 +1,25 @@
 use phisher_common::*;
 use ruststream_sdk::*;
 
-const MAIN_URL: &str = "https://zinkmovies.vip";
+const MAIN_URL: &str = "https://new3.zinkmovies.casa";
 const NAME: &str = "Zinkmovies";
 
 #[derive(Default)]
 pub struct Zinkmovies;
 
 fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
-    extract_blocks(html, "article", None)
+    let mut cards = extract_blocks(html, "article", None);
+    if cards.is_empty() {
+        let grid = html.split_once("id=\"moviesGridMain\"").map_or("", |(_, grid)| grid);
+        cards = extract_blocks(grid, "a", Some("title="));
+    }
+    cards
         .into_iter()
         .filter_map(|card| {
             let href = select_first(card, "h3 a", Some("href"))
                 .or_else(|| select_first(card, "a", Some("href")))?;
             let title = select_first(card, "h3 a", None)
+                .or_else(|| select_first(card, "a", Some("title")))
                 .or_else(|| select_first(card, "a", None))
                 .or_else(|| select_first(card, "img", Some("alt")))?;
             let poster = select_first(card, "img", Some("data-lazy-src"))
@@ -152,7 +158,8 @@ impl Provider for Zinkmovies {
                     continue;
                 }
                 let lower = full.to_ascii_lowercase();
-                if lower.contains("hubcloud")
+                if lower.contains("/file-dl/")
+                    || lower.contains("hubcloud")
                     || lower.contains("hubdrive")
                     || lower.contains("hubcdn")
                     || lower.contains("pixeldrain")
@@ -198,6 +205,17 @@ impl Provider for Zinkmovies {
                     referer: format!("{MAIN_URL}/"),
                     quality: 1080,
                     is_m3u8: item.to_ascii_lowercase().contains(".m3u8"),
+                    ..Default::default()
+                });
+                continue;
+            }
+            if !item.starts_with(MAIN_URL) || item.contains("/file-dl/") {
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: NAME.into(),
+                    url: item,
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
                     ..Default::default()
                 });
                 continue;

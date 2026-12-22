@@ -33,6 +33,17 @@ fn parse_cards(html: &str, default_type: &str) -> Vec<SearchResponse> {
         .collect()
 }
 
+/// Player addresses the page keeps in its inline script, e.g. `"https:\/\/embed.jiofiles.pics\/<id>"`.
+fn script_player_urls(html: &str) -> Vec<String> {
+    let mut urls: Vec<String> = html
+        .split('"')
+        .filter(|s| s.starts_with("https:\\/\\/embed."))
+        .map(|s| s.replace("\\/", "/"))
+        .collect();
+    urls.dedup();
+    urls
+}
+
 impl Provider for MovieNestBD {
     fn info(&self) -> ProviderInfo {
         ProviderInfo {
@@ -188,6 +199,7 @@ impl Provider for MovieNestBD {
         for src in select_all(&html, "iframe", Some("src"))
             .into_iter()
             .chain(select_all(&html, "iframe", Some("data-src")))
+            .chain(script_player_urls(&html))
         {
             let u = fix_url(MAIN_URL, &src);
             if u.is_empty() { continue; }

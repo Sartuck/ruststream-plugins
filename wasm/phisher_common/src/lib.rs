@@ -140,9 +140,16 @@ pub fn is_direct_media_url(url: &str) -> bool {
     if !lower.starts_with("http://") && !lower.starts_with("https://") {
         return false;
     }
+    // Decoy clip VOE shows to scripts, mirror and share pages, and `{id}` templates in player scripts.
+    if ["test-videos.co.uk", "multiup", "fxcloud.", "{"].iter().any(|bad| lower.contains(bad)) {
+        return false;
+    }
     let path = lower.split('?').next().unwrap_or(&lower);
     let after_scheme = path.strip_prefix("https://").or_else(|| path.strip_prefix("http://")).unwrap_or(path);
     let has_file_path = after_scheme.contains('/');
+    if [".gif", ".jpg", ".png", ".webp", ".js", ".css", ".zip"].iter().any(|ext| path.ends_with(ext)) {
+        return false;
+    }
     if has_file_path
         && (path.ends_with(".m3u8")
             || path.ends_with(".mp4")
@@ -163,6 +170,7 @@ pub fn is_direct_media_url(url: &str) -> bool {
         || lower.contains(".mpd?")
         || lower.contains("pixeldrain.com/api/file/")
         || lower.contains("googlevideo.com/videoplayback")
+        || lower.contains("video-downloads.googleusercontent.com/")
         || lower.contains("workers.dev/")
         || lower.contains("r2.dev/")
         || lower.contains("/m3u8/")
@@ -256,6 +264,24 @@ fn push_unique(out: &mut Vec<String>, url: String) {
 }
 
 /// Extract direct media URLs from HTML (and any packed JS inside it).
+/// File address of a Pixeldrain share page (`pixeldrain.com/u/<id>`, also on its other domains).
+fn pixeldrain_file(url: &str) -> Option<String> {
+    let (host, id) = url.split_once("/u/")?;
+    // `negn6f` is a removed how-to clip HubCloud puts on every file page.
+    let id = id.split(['?', '#', '/']).next().filter(|id| !id.is_empty() && *id != "negn6f")?;
+    host.contains("://pixeldrain.").then(|| format!("https://pixeldrain.com/api/file/{id}"))
+}
+
+/// Undo the JSON and HTML escaping of addresses inside scripts and attributes.
+fn unescape_urls(text: &str) -> String {
+    text.replace("\\/", "/")
+        .replace(":////", "://")
+        .replace("\\\\u0026", "&")
+        .replace("\\u0026", "&")
+        .replace("&quot;", "\"")
+        .replace("&amp;", "&")
+}
+
 pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
     let mut out = Vec::new();
     for src in select_all(html, "source[src], video[src]", Some("src"))
@@ -268,12 +294,12 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
         }
     }
 
-    let mut search_texts = vec![html.replace("\\/", "/")];
+    let mut search_texts = vec![unescape_urls(html)];
     let mut unpack_pos = 0;
     while let Some(rel) = html[unpack_pos..].find("eval(function(p,a,c,k,e,") {
         let start = unpack_pos + rel;
         if let Some(unpacked) = unpack_js(&html[start..]) {
-            search_texts.push(unpacked.replace("\\/", "/"));
+            search_texts.push(unescape_urls(&unpacked));
         }
         unpack_pos = start + 14;
     }
@@ -287,14 +313,14 @@ pub fn extract_media_urls_from_html(html: &str, base_url: &str) -> Vec<String> {
                     .map(|e| start + e)
                     .unwrap_or(text.len());
                 let candidate = &text[start..end];
+                // e.g. fastdl's `dl.php?link=https://...`, which only wraps the file address
+                let candidate = candidate.split_once("?link=").map_or(candidate, |(_, inner)| inner);
                 if is_direct_media_url(candidate) {
                     if !out.iter().any(|existing| existing.starts_with(candidate) && existing.len() > candidate.len()) {
                         push_unique(&mut out, candidate.to_string());
                     }
-                } else if candidate.contains("pixeldrain.com/u/") {
-                    if let Some(id) = candidate.rsplit('/').next() {
-                        push_unique(&mut out, format!("https://pixeldrain.com/api/file/{id}"));
-                    }
+                } else if let Some(file) = pixeldrain_file(candidate) {
+                    push_unique(&mut out, file);
                 }
                 pos = end.max(start + pat.len());
             }
@@ -369,19 +395,83 @@ pub fn decode_redirect_url(url: &str, html: &str) -> Option<String> {
 }
 
 /// Resolve an embed or hoster page URL into directly playable media URLs (follows up to `depth` hops).
+/// HLS address in the public metadata of a Dailymotion video.
+fn dailymotion_streams(metadata: &str) -> Vec<String> {
+    let val: serde_json::Value = serde_json::from_str(metadata).unwrap_or_default();
+    val["qualities"]["auto"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|q| q["url"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// Server buttons of the form `showVideo('<base64 of the embed address>', ..)`.
+fn show_video_urls(html: &str) -> Vec<String> {
+    html.split("showVideo('")
+        .skip(1)
+        .filter_map(|rest| host::base64_decode(rest.split('\'').next()?).ok())
+        .filter(|url| url.starts_with("http"))
+        .collect()
+}
+
+/// True for links to a hoster's own home, "about" or policy pages, which never lead to a file.
+fn is_site_link(page: &str, link: &str) -> bool {
+    let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map_or("", |(_, p)| p);
+    path.is_empty() || (host_label(page) == host_label(link) && !link.contains("hubcloud.php"))
+}
+
+/// Search results of the sites that answer with Typesense hits (`post_title`, `permalink`, `post_thumbnail`).
+pub fn typesense_cards(body: &str, base_url: &str, name: &str) -> Vec<ruststream_sdk::SearchResponse> {
+    let val: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    val["hits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|hit| {
+            let doc = hit.get("document").unwrap_or(hit);
+            let title = doc["post_title"].as_str()?.to_string();
+            let url = fix_url(base_url, doc["permalink"].as_str()?);
+            Some(ruststream_sdk::SearchResponse {
+                tv_type: detect_tv_type(&title, &url, "Movie"),
+                year: extract_year(&title),
+                quality: extract_quality(&title),
+                poster_url: doc["post_thumbnail"].as_str().map(|p| fix_url(base_url, p)),
+                name: title,
+                url,
+                api_name: name.into(),
+            })
+        })
+        .collect()
+}
+
 pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String> {
     let trimmed = url.trim();
     if trimmed.is_empty() || trimmed.starts_with("magnet:") {
         return vec![];
     }
-    if let Some(id) = trimmed.strip_prefix("https://pixeldrain.com/u/").or_else(|| trimmed.strip_prefix("http://pixeldrain.com/u/")) {
-        let id = id.split('?').next().unwrap_or(id).trim_matches('/');
-        return vec![format!("https://pixeldrain.com/api/file/{id}")];
+    if let Some(file) = pixeldrain_file(trimmed) {
+        return vec![file];
     }
     if is_direct_media_url(trimmed) {
         return vec![trimmed.to_string()];
     }
-    if depth == 0 {
+    if trimmed.contains("://pixeldrain.") {
+        return vec![];
+    }
+    if let Some(id) = trimmed.strip_prefix("https://player.zilla-networks.com/play/") {
+        return vec![format!("https://player.zilla-networks.com/m3u8/{id}")];
+    }
+    if let Some((_, id)) = trimmed
+        .split_once("dailymotion.com/")
+        .and_then(|(_, rest)| rest.split_once("video/").or_else(|| rest.split_once("video=")))
+    {
+        let id = id.split(['?', '&', '/']).next().unwrap_or(id);
+        let api = format!("https://www.dailymotion.com/player/metadata/video/{id}");
+        return host::http_get(&api).map(|body| dailymotion_streams(&body)).unwrap_or_default();
+    }
+    // Closed for good; their old embeds only cost a connection timeout each.
+    if depth == 0 || ["openload.", "streamango.", "verystream.", "uptostream."].iter().any(|h| trimmed.contains(h)) {
         return vec![];
     }
     let mut headers = HashMap::new();
@@ -425,6 +515,8 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         "window.location.replace('",
         "location.href = \"",
         "location.href=\"",
+        "var url = '",
+        "var url = \"",
     ] {
         if let Some(target) = between(&html, pat, if pat.ends_with('\'') { "'" } else { "\"" }) {
             let full = fix_url(trimmed, target);
@@ -439,6 +531,9 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
         .chain(select_all(&html, "a[href*=\"gamerxyt\"], a[href*=\"hubcloud\"]", Some("href")))
         .chain(select_all(&html, "a[href*=\"pixeldrain\"], a[href*=\"vcloud\"], a[href*=\"gdflix\"], a[href*=\"driveleech\"], a[href*=\"driveseed\"]", Some("href")))
         .chain(select_all(&html, "a[href*=\"hubdrive\"], a[href*=\"hblinks\"], a[href*=\"fsl\"]", Some("href")))
+        .chain(select_all(&html, "a[href*=\"gdirect\"], a[href*=\"hcloud\"], a[href*=\"hshare\"], a[href*=\"fastdl\"]", Some("href")))
+        .chain(select_all(&html, "[data-link^=\"http\"]", Some("data-link")))
+        .chain(show_video_urls(&html))
     {
         let full = fix_url(trimmed, &next_url);
         let lower = full.to_ascii_lowercase();
@@ -449,6 +544,8 @@ pub fn resolve_embed_to_media(url: &str, referer: &str, depth: u8) -> Vec<String
             || lower.contains("t.me/")
             || lower.contains("bonuscaf")
             || lower.ends_with("/admin")
+            || !full.starts_with("http")
+            || is_site_link(trimmed, &full)
         {
             continue;
         }
@@ -490,6 +587,10 @@ const HOST_NAMES: &[(&str, &str)] = &[
     ("voe.sx", "VOE"),
     ("ok.ru", "OK.ru"),
     ("zilla-networks", "Zilla"),
+    ("hcloud", "HCloud"),
+    ("gdirect", "GDirect"),
+    ("dailymotion", "Dailymotion"),
+    ("dmcdn", "Dailymotion"),
     ("workers.dev", "Cloudflare"),
     ("r2.dev", "Cloudflare R2"),
     ("googlevideo", "Google Video"),
@@ -569,6 +670,8 @@ pub fn label_links(mut links: Vec<ruststream_sdk::ExtractorLink>) -> Vec<ruststr
 // shortcut: stops after 5 resolved links, but dead hosts can still use up the app's 120 s limit;
 // emit links one by one once ruststream_sdk exports `rs_load_links_stream`.
 const MAX_RESOLVED_LINKS: usize = 5;
+// shortcut: dead hosters must not eat the time limit; needs parallel requests in the host to do better.
+const MAX_TRIED_PAGES: usize = 8;
 
 /// Resolve non-direct embed/hoster `ExtractorLink`s into directly playable media links, best quality first.
 pub fn resolve_links_list(
@@ -577,6 +680,7 @@ pub fn resolve_links_list(
 ) -> Vec<ruststream_sdk::ExtractorLink> {
     links.sort_by_key(|l| std::cmp::Reverse(l.quality));
     let mut resolved_count = 0;
+    let mut tried_pages = 0;
     let mut out = Vec::new();
     let mut seen = Vec::new();
     for link in links {
@@ -590,7 +694,8 @@ pub fn resolve_links_list(
         };
         let resolved = if is_direct_media_url(&link.url) {
             vec![link.url.clone()]
-        } else if resolved_count < MAX_RESOLVED_LINKS {
+        } else if resolved_count < MAX_RESOLVED_LINKS && tried_pages < MAX_TRIED_PAGES {
+            tried_pages += 1;
             let media = resolve_embed_to_media(&link.url, ref_url, 3);
             resolved_count += media.len();
             media
@@ -604,6 +709,10 @@ pub fn resolve_links_list(
             seen.push(media.clone());
             let mut item = link.clone();
             item.is_m3u8 = media.contains(".m3u8");
+            if media != link.url {
+                // Media servers check for the hoster's own page, not for the site that embeds it.
+                item.referer = link.url.clone();
+            }
             item.url = media;
             label_link(&mut item, &link.url);
             out.push(item);
@@ -1164,6 +1273,7 @@ fn collect_wp_episodes(
                     || extra_hosters.iter().any(|k| full_low.contains(&k.to_ascii_lowercase()));
 
                 if is_hoster
+                    && !full.starts_with(base_url)
                     && !full_low.contains("t.me/")
                     && !full_low.contains("telegram")
                     && !full_low.contains("how-to-download")
@@ -1353,6 +1463,47 @@ mod tests {
         assert_eq!(kind("Dark Season 1", &film), ("TvSeries".into(), 2));
         let in_section = format!("<meta property=\"article:section\" content=\"Web Series\">{film}");
         assert_eq!(kind("Dark", &in_section).0, "TvSeries");
+    }
+
+    #[test]
+    fn only_real_media_is_taken_from_a_page() {
+        let html = r#"<script>var a = {"u":"https:\/\/cdn.test\/a.m3u8?x=1\u0026y=2"};
+            var t = "https://{host}/{id}/master.txt", d = "https://test-videos.co.uk/bunny.mp4";
+            var i = "https://pub-1.r2.dev/logo.gif", p = "https://pixeldrain.dev/u/abc";
+            var r = "https://fastdl.test/dl.php?link=https://video-downloads.googleusercontent.com/F";</script>
+            <div data-o="{&quot;url&quot;:&quot;https://cdn.test/b.mp4?x=1&amp;y=2&quot;,&quot;z&quot;:1}"></div>"#;
+        assert_eq!(
+            extract_media_urls_from_html(html, "https://x.test"),
+            [
+                "https://cdn.test/a.m3u8?x=1&y=2",
+                "https://pixeldrain.com/api/file/abc",
+                "https://video-downloads.googleusercontent.com/F",
+                "https://cdn.test/b.mp4?x=1&y=2",
+            ]
+        );
+    }
+
+    #[test]
+    fn hoster_site_links_are_not_followed() {
+        let page = "https://gdflix.vip/file/1";
+        assert!(is_site_link(page, "https://new12.gdflix.io/about-us"));
+        assert!(is_site_link(page, "https://hubcloud.fans/"));
+        assert!(!is_site_link(page, "https://hubcloud.mov/drive/abc"));
+        assert!(!is_site_link("https://hubcloud.mov/drive/abc", "https://gamerxyt.com/hubcloud.php?id=1"));
+        assert!(!is_site_link("https://a.test/e/1", "https://b.test/?file=1"));
+    }
+
+    #[test]
+    fn typesense_hits_and_dailymotion_metadata_are_read() {
+        let nested = r#"{"hits":[{"document":{"post_title":"Dark (2017) Season 1 720p","permalink":"/dark/"}}]}"#;
+        let flat = r#"{"hits":[{"post_title":"Heat (1995)","permalink":"/heat/"},{"id":"1"}]}"#;
+        let cards = typesense_cards(nested, "https://x.test", "X");
+        assert_eq!((cards[0].url.as_str(), cards[0].tv_type.as_str()), ("https://x.test/dark/", "TvSeries"));
+        assert_eq!(typesense_cards(flat, "https://x.test", "X").len(), 1);
+        assert!(typesense_cards("<html>", "https://x.test", "X").is_empty());
+        let meta = r#"{"qualities":{"auto":[{"type":"application/x-mpegURL","url":"https://cdn.test/a.m3u8"}]}}"#;
+        assert_eq!(dailymotion_streams(meta), ["https://cdn.test/a.m3u8"]);
+        assert!(dailymotion_streams(r#"{"error":{"code":"DM001"}}"#).is_empty());
     }
 
     #[test]

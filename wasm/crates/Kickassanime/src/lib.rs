@@ -3,7 +3,7 @@ use ruststream_sdk::*;
 use serde_json::Value;
 use std::collections::HashMap;
 
-const MAIN_URL: &str = "https://kaa.lt";
+const MAIN_URL: &str = "https://kaa.al";
 const NAME: &str = "KickassAnime";
 
 #[derive(Default)]
@@ -68,32 +68,6 @@ fn fix_player_url(raw: &str) -> String {
     } else {
         t.to_string()
     }
-}
-
-fn kaa_player_url(src: &str) -> String {
-    if src.contains("/player?") {
-        return src.to_string();
-    }
-    let id = src
-        .split("id=")
-        .nth(1)
-        .and_then(|s| s.split('&').next())
-        .unwrap_or("");
-    if id.is_empty() {
-        return src.to_string();
-    }
-    let source = src
-        .split("source=")
-        .nth(1)
-        .and_then(|s| s.split('&').next())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("vidstream");
-    let base = src
-        .split('/')
-        .take(3)
-        .collect::<Vec<_>>()
-        .join("/");
-    format!("{base}/cat-player/player?id={id}&source={source}&type=hls")
 }
 
 impl Provider for Kickassanime {
@@ -227,7 +201,7 @@ impl Provider for Kickassanime {
                     .filter(|s| !s.is_empty())
                     .map(str::to_string);
                 episodes.push(Episode {
-                    data: format!("{MAIN_URL}/api/show/{slug}/episode/{ep_slug}?lang={lang_code}"),
+                    data: format!("{MAIN_URL}/api/show/{slug}/episode/ep-{ep_num}-{ep_slug}?lang={lang_code}"),
                     name: ep_name,
                     season: Some(1),
                     episode: Some(ep_num),
@@ -264,27 +238,17 @@ impl Provider for Kickassanime {
             for srv in servers {
                 let srv_name = srv.get("name").and_then(|v| v.as_str()).unwrap_or(NAME);
                 let Some(raw_src) = srv.get("src").and_then(|v| v.as_str()) else { continue };
-                let player_url = kaa_player_url(&fix_player_url(raw_src));
-                let Ok(player_html) = host::http_get(&player_url) else { continue };
-                let referer = player_url.split('/').take(3).collect::<Vec<_>>().join("/") + "/";
-                if let Some(m3u8) = between(&player_html, "\"hls\":\"", "\"")
-                    .or_else(|| between(&player_html, "file:\"", "\""))
-                    .or_else(|| between(&player_html, "source src=\"", "\""))
-                {
-                    let clean = m3u8.replace("\\/", "/");
-                    links.push(ExtractorLink {
-                        source: NAME.into(),
-                        name: srv_name.into(),
-                        url: fix_player_url(&clean),
-                        referer,
-                        quality: 1080,
-                        is_m3u8: clean.contains(".m3u8"),
-                        ..Default::default()
-                    });
-                }
+                links.push(ExtractorLink {
+                    source: NAME.into(),
+                    name: srv_name.into(),
+                    url: fix_player_url(raw_src),
+                    referer: format!("{MAIN_URL}/"),
+                    quality: 1080,
+                    ..Default::default()
+                });
             }
         }
-        Ok(label_links(links))
+        Ok(resolve_links_list(links, MAIN_URL))
     }
 }
 

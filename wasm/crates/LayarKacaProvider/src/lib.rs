@@ -2,7 +2,7 @@ use phisher_common::*;
 use ruststream_sdk::*;
 use serde_json::Value;
 
-const MAIN_URL: &str = "https://tv12.lk21official.cc";
+const MAIN_URL: &str = "https://tv14.lk21official.cc";
 const SERIES_URL: &str = "https://tv1.layanfilem.my";
 const SEARCH_URL: &str = "https://gudangvape.com";
 const NAME: &str = "LayarKaca";
