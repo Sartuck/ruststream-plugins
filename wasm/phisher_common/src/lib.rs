@@ -173,6 +173,7 @@ pub fn is_direct_media_url(url: &str) -> bool {
         || lower.contains("video-downloads.googleusercontent.com/")
         || lower.contains("workers.dev/")
         || lower.contains("r2.dev/")
+        || lower.contains("r2.cloudflarestorage.com/")
         || lower.contains("/m3u8/")
         || lower.contains("master.txt")
 }
@@ -1157,7 +1158,7 @@ fn strip_tags(raw: &str) -> String {
             _ => {}
         }
     }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    out.replace("&nbsp;", " ").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Type and episodes of a WordPress/blog post. Links to two or more episodes make a post a series even
@@ -1330,9 +1331,9 @@ fn collect_wp_episodes(
 
     let mut episodes: Vec<ruststream_sdk::Episode> = ep_groups
         .into_iter()
-        .map(|(s, e, name, urls)| ruststream_sdk::Episode {
+        .map(|(s, e, _, urls)| ruststream_sdk::Episode {
             data: serde_json::to_string(&urls).unwrap_or_else(|_| "[]".into()),
-            name: Some(name),
+            name: None,
             season: Some(s),
             episode: Some(e),
         })
@@ -1427,6 +1428,16 @@ mod tests {
     }
 
     #[test]
+    fn wp_link_labels_name_packs_but_not_episodes() {
+        let name = |heading: &str| {
+            let html = format!("<h4>{heading}</h4><a href=\"https://hubcloud.test/a\">Download HubCloud&nbsp;</a>");
+            extract_wp_series_episodes(&html, "https://x.test", &[]).remove(0).name
+        };
+        assert_eq!(name("Episode 1"), None);
+        assert_eq!(name("Season 1").as_deref(), Some("S01 - Download HubCloud"));
+    }
+
+    #[test]
     fn wp_context_cut_inside_a_letter_does_not_panic() {
         for pad in ["", "x", "xx"] {
             let html = format!("{}{pad}<a href=\"https://hubcloud.test/a\">Get</a>", "ह".repeat(100));
@@ -1471,7 +1482,8 @@ mod tests {
             var t = "https://{host}/{id}/master.txt", d = "https://test-videos.co.uk/bunny.mp4";
             var i = "https://pub-1.r2.dev/logo.gif", p = "https://pixeldrain.dev/u/abc";
             var r = "https://fastdl.test/dl.php?link=https://video-downloads.googleusercontent.com/F";</script>
-            <div data-o="{&quot;url&quot;:&quot;https://cdn.test/b.mp4?x=1&amp;y=2&quot;,&quot;z&quot;:1}"></div>"#;
+            <div data-o="{&quot;url&quot;:&quot;https://cdn.test/b.mp4?x=1&amp;y=2&quot;,&quot;z&quot;:1}"></div>
+            <a href="https://1a.r2.cloudflarestorage.com/hub/fe2e09?X-Amz-Date=1&amp;X-Amz-Expires=2">FSL</a>"#;
         assert_eq!(
             extract_media_urls_from_html(html, "https://x.test"),
             [
@@ -1479,6 +1491,7 @@ mod tests {
                 "https://pixeldrain.com/api/file/abc",
                 "https://video-downloads.googleusercontent.com/F",
                 "https://cdn.test/b.mp4?x=1&y=2",
+                "https://1a.r2.cloudflarestorage.com/hub/fe2e09?X-Amz-Date=1&X-Amz-Expires=2",
             ]
         );
     }

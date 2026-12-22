@@ -57,12 +57,12 @@ impl Provider for FourKHDHub {
                 },
                 MainPageRequest {
                     name: "Web Series".into(),
-                    data: "category/web-series".into(),
+                    data: "category/series".into(),
                     horizontal_images: false,
                 },
                 MainPageRequest {
                     name: "4K Movies".into(),
-                    data: "category/4k-movies".into(),
+                    data: "category/2160p-HDR".into(),
                     horizontal_images: false,
                 },
                 MainPageRequest {
@@ -81,7 +81,7 @@ impl Provider for FourKHDHub {
         } else {
             format!("{MAIN_URL}/{path}/page/{page}/")
         };
-        let default_type = if path.contains("web-series") || path.contains("series") {
+        let default_type = if path.contains("series") {
             "TvSeries"
         } else if path.contains("anime") {
             "Anime"
