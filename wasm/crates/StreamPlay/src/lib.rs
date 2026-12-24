@@ -133,11 +133,12 @@ impl Provider for StreamPlay {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
-        Ok(LoadResponse {
+        let mut load = LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -146,7 +147,9 @@ impl Provider for StreamPlay {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        };
+        apply_cinemeta(&mut load, meta);
+        Ok(load)
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

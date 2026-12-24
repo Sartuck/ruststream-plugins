@@ -189,6 +189,7 @@ impl Provider for KisskhProvider {
                     name: Some(format!("Episode {num}")),
                     season: Some(season_num),
                     episode: Some(num),
+                    ..Default::default()
                 });
             }
         }
@@ -196,7 +197,7 @@ impl Provider for KisskhProvider {
 
         let tv_type = map_kisskh_type(&val, "AsianDrama");
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -205,7 +206,8 @@ impl Provider for KisskhProvider {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

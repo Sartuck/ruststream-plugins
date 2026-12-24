@@ -155,6 +155,7 @@ impl Provider for Animenosub {
                 name,
                 season: Some(1),
                 episode: Some(ep_num),
+                ..Default::default()
             });
         }
         episodes.reverse();
@@ -165,6 +166,7 @@ impl Provider for Animenosub {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         }
 
@@ -175,7 +177,7 @@ impl Provider for Animenosub {
         } else {
             "Anime"
         };
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -184,7 +186,7 @@ impl Provider for Animenosub {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

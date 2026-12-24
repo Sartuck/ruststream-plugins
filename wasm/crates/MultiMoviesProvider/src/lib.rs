@@ -140,6 +140,7 @@ impl Provider for MultiMoviesProvider {
                         name: ep_name.or_else(|| Some(format!("S{s_num:02}E{ep_num:02}"))),
                         season: Some(s_num),
                         episode: Some(ep_num),
+                        ..Default::default()
                     });
                 }
             }
@@ -156,6 +157,7 @@ impl Provider for MultiMoviesProvider {
                     name: Some(format!("S{:02}E{:02}", s.unwrap_or(1), e.unwrap_or((idx + 1) as u32))),
                     season: Some(s.unwrap_or(1)),
                     episode: Some(e.unwrap_or((idx + 1) as u32)),
+                    ..Default::default()
                 });
             }
         }
@@ -168,6 +170,7 @@ impl Provider for MultiMoviesProvider {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             if episodes.len() > 1 && tv_type == "Movie" {
@@ -176,7 +179,7 @@ impl Provider for MultiMoviesProvider {
             sort_and_dedup_episodes(&mut episodes);
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -185,7 +188,8 @@ impl Provider for MultiMoviesProvider {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

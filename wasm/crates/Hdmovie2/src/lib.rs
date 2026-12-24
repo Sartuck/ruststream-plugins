@@ -150,6 +150,7 @@ impl Provider for Hdmovie2 {
                     name: ep_name,
                     season: Some(s_num),
                     episode: Some(e_num),
+                    ..Default::default()
                 });
             }
         }
@@ -165,6 +166,7 @@ impl Provider for Hdmovie2 {
                     name: ep_name,
                     season: Some(s.unwrap_or(1)),
                     episode: Some(e.unwrap_or((idx + 1) as u32)),
+                    ..Default::default()
                 });
             }
         }
@@ -176,13 +178,14 @@ impl Provider for Hdmovie2 {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
             "Movie"
         } else {
             "TvSeries"
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -191,7 +194,8 @@ impl Provider for Hdmovie2 {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

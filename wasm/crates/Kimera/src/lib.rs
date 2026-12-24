@@ -178,6 +178,7 @@ impl Provider for Kimera {
                         name: ep.get("name").and_then(|v| v.as_str()).map(str::to_string),
                         season: Some(s_num),
                         episode: ep.get("number").and_then(|v| v.as_f64()).map(|n| n as u32),
+                        ..Default::default()
                     });
                 }
             }
@@ -210,7 +211,7 @@ impl Provider for Kimera {
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -219,7 +220,8 @@ impl Provider for Kimera {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

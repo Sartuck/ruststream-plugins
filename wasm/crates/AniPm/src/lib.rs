@@ -207,6 +207,10 @@ impl Provider for AniPm {
                     name: ep_title,
                     season: Some(1),
                     episode: Some(num),
+                    poster_url: ep["thumbnail"].as_str().map(|s| fix_url(MAIN_URL, s)),
+                    description: ep["description"].as_str().map(str::to_string),
+                    run_time: ep["runtime"].as_u64().map(|n| n as u32),
+                    air_date: ep["aired"].as_str().and_then(unix_ms),
                     ..Default::default()
                 });
             }
@@ -227,7 +231,11 @@ impl Provider for AniPm {
             }
         }
 
-        Ok(LoadResponse {
+        let dubbed = val["dubCount"].as_u64().unwrap_or(0) as u32;
+        add_dubs(&mut episodes, |e| (e.episode? <= dubbed).then(|| e.data.replacen("|sub|", "|dub|", 1)));
+        let ids = [("AniList", anilist_id), ("MyAnimeList", val["malId"].as_u64().map(|n| n.to_string()).unwrap_or_default())];
+
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -235,8 +243,9 @@ impl Provider for AniPm {
             plot,
             poster_url: poster,
             episodes,
+            sync_ids: ids.into_iter().filter(|(_, id)| !id.is_empty()).map(|(k, id)| (k.to_string(), id)).collect(),
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

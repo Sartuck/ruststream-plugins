@@ -443,7 +443,7 @@ impl Provider for IStreamFlare {
             .and_then(|y| y.parse::<i32>().ok());
 
         if is_movie {
-            return Ok(LoadResponse {
+            return Ok(with_details(LoadResponse {
                 name: title.clone(),
                 url: url.into(),
                 api_name: NAME.into(),
@@ -459,7 +459,7 @@ impl Provider for IStreamFlare {
                     ..Default::default()
                 }],
                 ..Default::default()
-            });
+            }));
         }
 
         let mut episodes = Vec::new();
@@ -505,7 +505,7 @@ impl Provider for IStreamFlare {
             }
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -515,7 +515,7 @@ impl Provider for IStreamFlare {
             year,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

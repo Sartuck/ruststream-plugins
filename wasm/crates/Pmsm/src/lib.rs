@@ -145,6 +145,7 @@ impl Provider for Pmsm {
                 name: ep_title,
                 season: Some(s_num),
                 episode: Some(ep_num),
+                ..Default::default()
             });
         }
 
@@ -159,12 +160,13 @@ impl Provider for Pmsm {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -173,7 +175,7 @@ impl Provider for Pmsm {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

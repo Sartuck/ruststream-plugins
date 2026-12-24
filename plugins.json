@@ -2,9 +2,9 @@
   {
     "name": "AllMovieLand",
     "internalName": "AllMovieLandProvider",
-    "version": 29,
+    "version": 30,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AllMovieLandProvider.wasm",
-    "sha256": "88531bd691b52dc24344ec97e67e0c8789f04ef5f219c81d7d7ec87456b12c92",
+    "sha256": "1391b7a8a620de4cc3419abb0fac50172ff09affec3bbcc371226930489b7514",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -21,9 +21,9 @@
   {
     "name": "Anichi",
     "internalName": "Anichi",
-    "version": 35,
+    "version": 36,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anichi.wasm",
-    "sha256": "f42fc6cff72a07a995d5d224f932f0cc8323e68ebc863013dd55adc068110703",
+    "sha256": "1f54ca1342a00486c2d458b8da3c46bacf29f51add6ba8b7e37cd5c70a9ee0fb",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -41,9 +41,9 @@
   {
     "name": "Anikage",
     "internalName": "Anikage",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anikage.wasm",
-    "sha256": "0ebe1fa300f6a2764b7f77f63d34b4936bbbc5bd9e137e1cf13951ce7d1b20fc",
+    "sha256": "a7d8856f53bc22bddcc64c3da8bdeb34017119b1c75620544479c2dd50454801",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -61,9 +61,9 @@
   {
     "name": "AniKoto",
     "internalName": "AniKoto",
-    "version": 11,
+    "version": 12,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniKoto.wasm",
-    "sha256": "edc6004256ee0ff61ff2fdd80e7d57dbebb24061d82d19bbdb0cdefdc00fa773",
+    "sha256": "7c128f71550f91f213c26085eb415ee304022b51330eef42bb0b4485ec466bd2",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -81,9 +81,9 @@
   {
     "name": "Anilight",
     "internalName": "Anilight",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anilight.wasm",
-    "sha256": "5a77b59c42b3cbf0e735f51f1134b674faea2a74252892a9105bca9a14ca3150",
+    "sha256": "bfc191a3ca087e3968e7ef6840999cfb0a10dbdb91bc580a4ad26e207fdc8217",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -101,9 +101,9 @@
   {
     "name": "AnimeAv1",
     "internalName": "Animeav1",
-    "version": 14,
+    "version": 15,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animeav1.wasm",
-    "sha256": "dc9b23b06746e7526bb41d05975f9800753d11dff415bbfe601e17c7ba365470",
+    "sha256": "a6dd826a57c1eff384d042432636ce333827c2157f13ea16b30d6c59b50478be",
     "status": 1,
     "language": "es-mx",
     "tvTypes": [
@@ -121,9 +121,9 @@
   {
     "name": "Animecloud",
     "internalName": "AnimeCloud",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimeCloud.wasm",
-    "sha256": "5ac0d89f52dcdd6b858a2041c51a5093862036c4180592985b6d5c3108717e96",
+    "sha256": "533870b19e0de73e239450df73ed17aa445f0ac78b5981331496955d66b87477",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -141,9 +141,9 @@
   {
     "name": "Anime Dekho",
     "internalName": "AnimeDekhoProvider",
-    "version": 77,
+    "version": 78,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimeDekhoProvider.wasm",
-    "sha256": "cd0580214ce5af654bbbc281be4bf7a469140a2bf50be86f0972503875fcffb4",
+    "sha256": "48dd9460575b7bb9589976a10b0c05dcc955a347ef5ca98faece4794c1334919",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -163,9 +163,9 @@
   {
     "name": "AnimeDubHindi",
     "internalName": "Animedubhindi",
-    "version": 14,
+    "version": 15,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animedubhindi.wasm",
-    "sha256": "e68d744c382774fd475d5f45448ffbc15bbf553b8bc246312ed2f43a521bdb1d",
+    "sha256": "cac8045af8c54fe32972624227a8fe2510e4bd6d8e80ffe57b55a182960d5b02",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -182,9 +182,9 @@
   {
     "name": "Animekhor",
     "internalName": "Animekhor",
-    "version": 17,
+    "version": 18,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animekhor.wasm",
-    "sha256": "724cc12a8c078d1303390a7994b595128e310cc4d24607274d30084fb61bf734",
+    "sha256": "ee4f7891be55d19a3d9e7506bf39ab20710c5c151f57b14254050e2079ec9e90",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -201,9 +201,9 @@
   {
     "name": "Animenosub",
     "internalName": "Animenosub",
-    "version": 17,
+    "version": 18,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animenosub.wasm",
-    "sha256": "1f69343bbe1bc33fc8c7d128f98547df59cd9d9876041f7cefed70580b119bb5",
+    "sha256": "a6529584ffc8cfba59918980a01174d3b37f47430df11f299d3c6c8d4aff5a95",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -221,9 +221,9 @@
   {
     "name": "AnimePahe",
     "internalName": "AnimePahe",
-    "version": 66,
+    "version": 67,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AnimePahe.wasm",
-    "sha256": "f26a7db0a5ef139ebbc112fba98449dd17a775df9f93e25cbf97b34433598b00",
+    "sha256": "db00fc430e04ef94838a154ed5dfcaf3957c95a6de52b549f6d9dc723036b3c5",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -241,9 +241,9 @@
   {
     "name": "Animesalt",
     "internalName": "Animesalt",
-    "version": 22,
+    "version": 23,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animesalt.wasm",
-    "sha256": "5e927a3f4300422d8ce48bef80160169a59e822fcdac601f322370d0a49448db",
+    "sha256": "fdafef35be66f61fef8c886ad83178d07e426ba41fb16abf18c13306bf171ef0",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -261,9 +261,9 @@
   {
     "name": "Animexin",
     "internalName": "Animexin",
-    "version": 29,
+    "version": 30,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Animexin.wasm",
-    "sha256": "c38640089d3c4a1425f68a6fb408583d3f7ef62cfb11da1976bd0d5d7eb424df",
+    "sha256": "a759d56b18c9f399acde0c119917ffaf486d8c4113f0e7a20a900cd5c95c150a",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -281,9 +281,9 @@
   {
     "name": "AniPm",
     "internalName": "AniPm",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniPm.wasm",
-    "sha256": "fcb9a9ba97365a184f8f1c46a95d148edd5968fe91acf9f54dba3541922d16c1",
+    "sha256": "18c1555449927c4d4df18529a08f604d0036a835c1682cc671589cd054533a99",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -301,9 +301,9 @@
   {
     "name": "AniSnatch",
     "internalName": "AniSnatch",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniSnatch.wasm",
-    "sha256": "8afd7b41ca3da08236edc97c2d72ecd1c4470931b9ea953fe92ac6929d34c317",
+    "sha256": "7517b1104aae5282673748f178943fa473e27e061aff75e35a9b997371c09eda",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -321,9 +321,9 @@
   {
     "name": "AniVortex",
     "internalName": "AniVortex",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/AniVortex.wasm",
-    "sha256": "e9147ba75d8dd1f8436ad688fecb50823672aac1d26296187b05195e05f59a08",
+    "sha256": "d195959636d6416d31f8479ea769a12057b9280d46b50e23d4719f5d0ed6599b",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -343,9 +343,9 @@
   {
     "name": "Aniworld",
     "internalName": "Aniworld",
-    "version": 30,
+    "version": 31,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Aniworld.wasm",
-    "sha256": "c5204d64793d9a18cc676e7cdb966ffcfde754dd81a35405092a92d127ae0402",
+    "sha256": "6e2f8d8804d8d87294c35d93f061174b2e910b1718d9c179f8418616049b91ca",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -364,9 +364,9 @@
   {
     "name": "Anizone",
     "internalName": "Anizone",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Anizone.wasm",
-    "sha256": "977bdae82e9a80f3327b6199bd503e68324b20e3969bde7a89c007db3b56b222",
+    "sha256": "9f323c1ea2c77b227a1ec0123ad769987404c9a7d9e133183e496d1c1e146a81",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -384,9 +384,9 @@
   {
     "name": "BanglaPlex",
     "internalName": "BanglaPlex",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/BanglaPlex.wasm",
-    "sha256": "851defae3b70b92d3809ffbaba1110a8be2aeef1979a8e3c337eada2f2de5ec5",
+    "sha256": "4ca3d87947e3f656b54f7a16012dcd835e06ba4a0ee4f38b4947b2ce91a3321e",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -403,9 +403,9 @@
   {
     "name": "Chikianimation",
     "internalName": "Chikianimation",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Chikianimation.wasm",
-    "sha256": "3b04511f009efecaa3900a6799e34420fe620a73603120041bcaecb654955412",
+    "sha256": "0e023c5c6573c98314baf929a7eec5096144d55a1304da08bebb1e6ac844de86",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -422,9 +422,9 @@
   {
     "name": "Cinefreak",
     "internalName": "Cinefreak",
-    "version": 41,
+    "version": 42,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Cinefreak.wasm",
-    "sha256": "f32612397f7e53e07e61dab674bc61bf3f17a57d69467654838074cac5535d64",
+    "sha256": "cc7ef15865d9c9bcc211564e414cd2b5d4540d77fc64b07dcfeb6940da658995",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -442,9 +442,9 @@
   {
     "name": "Cinemacity",
     "internalName": "Cinemacity",
-    "version": 36,
+    "version": 37,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Cinemacity.wasm",
-    "sha256": "0e73c76dfec16a16737c06a2d2c13f79ff8bc521870dc0aac0a9e33e53ce2f75",
+    "sha256": "efb8709c480fb0965672e7435e1a5189675cf43c18fb1f12a43b35f846e11b7c",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -461,9 +461,9 @@
   {
     "name": "Coflix",
     "internalName": "Coflix",
-    "version": 24,
+    "version": 25,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Coflix.wasm",
-    "sha256": "5cdddbbbb02f36ba3d71f382569052ea265f4b84c21449a4214fb83e799a33ee",
+    "sha256": "a3498056116593829a6679d41b2faf11fd4abb3c95439b1c95a9ca6b2625788d",
     "status": 1,
     "language": "fr",
     "tvTypes": [
@@ -482,9 +482,9 @@
   {
     "name": "Desicinemas",
     "internalName": "Desicinemas",
-    "version": 24,
+    "version": 25,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Desicinemas.wasm",
-    "sha256": "e52694114493f8915f70014b26397312b05422ecb11f9eac77efb771d75c00cd",
+    "sha256": "673e9d1c73d7c03a2f187437c50a699897673e4bf51e00e22a56f5d34d80aa4b",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -500,9 +500,9 @@
   {
     "name": "Donghuastream",
     "internalName": "Donghuastream",
-    "version": 27,
+    "version": 28,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Donghuastream.wasm",
-    "sha256": "9c4bfa5ae06135cfcfbd2a6ab51296ccbd875ef51bdda64005136b47dce3c137",
+    "sha256": "3e5bb6a7d5c1754c86dda694eddcc83e7a37eb37cfebef67eee8e3e137a68dd8",
     "status": 1,
     "language": "zh",
     "tvTypes": [
@@ -519,9 +519,9 @@
   {
     "name": "DoraBash",
     "internalName": "DoraBash",
-    "version": 25,
+    "version": 26,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/DoraBash.wasm",
-    "sha256": "1d1043f204cf85ac5cc37007ac68299548fede2308507e435078dda7046dc681",
+    "sha256": "c119067282ce7253a9b0cd174e9ab43be3112db93872ca788b798b09066c4365",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -539,9 +539,9 @@
   {
     "name": "Dudefilms",
     "internalName": "DudeFilms",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/DudeFilms.wasm",
-    "sha256": "c5f996e33d86bd4abd93232ec1914fa202fdf8b585323c97b08f073c7d3ebbd8",
+    "sha256": "b50e5468866e830cac25cba44709c07d31cd8b5a6dd96d62426cc8ae5218b0b2",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -558,9 +558,9 @@
   {
     "name": "FibWatch",
     "internalName": "Fibwatch",
-    "version": 19,
+    "version": 20,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Fibwatch.wasm",
-    "sha256": "6eaa87cb6f99f48d77f4621aa5ea6ad2b936eb94e9ddd3c2229c1e57ae7cfc70",
+    "sha256": "6331648b70063386544c8b95a524a91cace019da25826c9febd96f44e0f30509",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -577,9 +577,9 @@
   {
     "name": "5movierulz",
     "internalName": "Fivemovierulz",
-    "version": 17,
+    "version": 18,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Fivemovierulz.wasm",
-    "sha256": "d7aa30b8f160eff482cbc13c970130fd358e32bb449d3447d33d40212f38444d",
+    "sha256": "7c2d5340e22919f9428a4e67bdcfb8fef478fb6792f964a21f02f911c23b7b0b",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -596,9 +596,9 @@
   {
     "name": "4K HDHUB",
     "internalName": "FourKHDHub",
-    "version": 48,
+    "version": 49,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/FourKHDHub.wasm",
-    "sha256": "8a12b184a0b179d8863c5365641e2dc4ccf2aca627cf5a4ef1d33dc4630f59a1",
+    "sha256": "a64d62fc4790fb35bd950f0d9e5f3340a7d48a395b82399b82640ce8293495b4",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -634,9 +634,9 @@
   {
     "name": "Goojara",
     "internalName": "Goojara",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Goojara.wasm",
-    "sha256": "a58327d548ce2dc1178de17df7b1baa0e4c0e75b2d7eaece2b43da84e431f707",
+    "sha256": "ac82a74d3c94b31a7df1534352f7a07f4ff0270f6af022c792966e1ec920529f",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -654,9 +654,9 @@
   {
     "name": "Gotaku",
     "internalName": "Gotaku",
-    "version": 7,
+    "version": 8,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Gotaku.wasm",
-    "sha256": "95dac3c86c7fc6d9beb07171e2ab01cb84c7309dd631c0fa3578a66e7f7ebe3c",
+    "sha256": "3bbe4ac81309ee2b68d8d82a12e5ca65d854b15199edef0dba818a7bb2a457d9",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -674,9 +674,9 @@
   {
     "name": "HDHub4U",
     "internalName": "HDhub4u",
-    "version": 64,
+    "version": 65,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/HDhub4u.wasm",
-    "sha256": "49dfbc0bc5fda8c9c043c89b10ab2cd157bf8eab710a925b63eb81a3e9d072c3",
+    "sha256": "94939f16f3a3fb9670494fbe99dd5f353fd2352cad1c5265618f99562b5df3e9",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -694,9 +694,9 @@
   {
     "name": "Hdmovie2",
     "internalName": "Hdmovie2",
-    "version": 13,
+    "version": 14,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Hdmovie2.wasm",
-    "sha256": "17625625be2b67a6647f32cda38bd57b2251818eb163f6d87b1233587b62a87f",
+    "sha256": "dd2eb0abeacfd9da83d94c2f003c1dee156eb8be85018e54b85b0d0ce6338ede",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -713,9 +713,9 @@
   {
     "name": "HiAnime",
     "internalName": "HiAnime",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/HiAnime.wasm",
-    "sha256": "85d6c81164da797748668678c37f0f7c487e578c74d9260e7445d0b7091fd403",
+    "sha256": "b46d555706662db4c373b8e4ebe02cc35384b2e21d561f290018b53f34c3194a",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -733,9 +733,9 @@
   {
     "name": "Hindmoviez",
     "internalName": "Hindmoviez",
-    "version": 24,
+    "version": 25,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Hindmoviez.wasm",
-    "sha256": "65ec518dda568c9e149e44a82aaf3017250c79e4e6fc691a5151bbaac9357514",
+    "sha256": "b1680366c65caaff7ea8cc15b6c590e846ef9beeb6a47eba2a44de5706b99a72",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -752,9 +752,9 @@
   {
     "name": "Idlix",
     "internalName": "IdlixProvider",
-    "version": 32,
+    "version": 33,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IdlixProvider.wasm",
-    "sha256": "48029e3626aa7281bb13b01935ec34265aab560fb42d19b2a4da9711b083204b",
+    "sha256": "73873e6e8f8ce3cd589c4029f288a13f6185a8d50db5f7d1231032fff2c17485",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -773,9 +773,9 @@
   {
     "name": "IPTV Player",
     "internalName": "IPTVPlayer",
-    "version": 11,
+    "version": 12,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IPTVPlayer.wasm",
-    "sha256": "d1787b91f2331b95536e4a592450979e761457198a94071750d6d3d877c0ff77",
+    "sha256": "5cbd7260f02ece7ac0c591f96d95fbcc94291f196dddde46a150112bdb2d990e",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -791,9 +791,9 @@
   {
     "name": "IStreamFlare",
     "internalName": "IStreamFlare",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/IStreamFlare.wasm",
-    "sha256": "e11c76e831df4503dc8f07bf366391793087fe07a708b8aebb583fdc5a597c04",
+    "sha256": "74fca423432f4021415992076b72e0468671b0196483c83112674d31c220fa4b",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -811,9 +811,9 @@
   {
     "name": "Kartoons",
     "internalName": "Kartoons",
-    "version": 19,
+    "version": 20,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kartoons.wasm",
-    "sha256": "d80e341a32d2cd70f731d7e34cb7fd7236b374d35652f319984b9d98ad70e2f4",
+    "sha256": "33ee09b0244796f4e70a09cb46788822c662d5f75334b6dc13572fcc795ed72b",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -831,9 +831,9 @@
   {
     "name": "KickassAnime",
     "internalName": "Kickassanime",
-    "version": 33,
+    "version": 34,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kickassanime.wasm",
-    "sha256": "2e86f771200768eac4015daac7e7b224c684a08f6c5dcdc07fed5e5327967467",
+    "sha256": "15862bcfaf1e79fe4f1f36cd30f3b286820d106063050ed871025212bda924ef",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -851,9 +851,9 @@
   {
     "name": "Kimera",
     "internalName": "Kimera",
-    "version": 5,
+    "version": 6,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Kimera.wasm",
-    "sha256": "fd4265b7125d2e3e27e866ed8c743b693ed93d1ed0f2aadf00bee74cffeb359a",
+    "sha256": "58914a3c681c9264312684cf8d21c1e0126934c1eb3e835757bcf52f73ac3221",
     "status": 1,
     "language": "mx",
     "tvTypes": [
@@ -872,9 +872,9 @@
   {
     "name": "Kisskh",
     "internalName": "KisskhProvider",
-    "version": 29,
+    "version": 30,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/KisskhProvider.wasm",
-    "sha256": "4af6d8bd53540bd5c359fbb697cd7a23d656e162399c4330be0d9916654fac52",
+    "sha256": "35eb7514cbe6b7e571d0bdbc1fd078eabda7cf4dbebc39d95f7c11dd14ea0c11",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -893,9 +893,9 @@
   {
     "name": "Latanime",
     "internalName": "Latanime",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Latanime.wasm",
-    "sha256": "42cbd775e7cc7f93928ed1e62c1ce71862e29e4f4deeb02e1cbf106b3a50a7a9",
+    "sha256": "6d96dba012d860e5c1e0233778db020f8c20bc11dd776e67fc84e855f08664f8",
     "status": 1,
     "language": "es-mx",
     "tvTypes": [
@@ -913,9 +913,9 @@
   {
     "name": "LayarKaca",
     "internalName": "LayarKacaProvider",
-    "version": 14,
+    "version": 15,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/LayarKacaProvider.wasm",
-    "sha256": "bf0ab5db594756acff059dfb44d36f55a677693202e160a192c2e36995c3f97f",
+    "sha256": "7c5ee8f670fe0baa3fda70235c430bd6a183792c80780acc4c2cb84074ac867e",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -933,9 +933,9 @@
   {
     "name": "MassTamilan",
     "internalName": "MassTamilanProvider",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MassTamilanProvider.wasm",
-    "sha256": "2e828b81e372afbf30c20eeab2a0dc7cef075a6ae2a33226bf1e88a80b674ac8",
+    "sha256": "4c7230760e751d1780bd3c99b27fb897021692fa4de3796c4dfca2a5a8f35b8b",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -952,9 +952,9 @@
   {
     "name": "Megakino",
     "internalName": "Megakino",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Megakino.wasm",
-    "sha256": "6f4e8ab75cde3bae30e13c7005012f48548a6de805a34690f67d5e720d5b817a",
+    "sha256": "4f82a079cf5a97bb439f246d763b62e4339ebf5032a62bc397fd6c2b7b37266f",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -973,9 +973,9 @@
   {
     "name": "Microtv",
     "internalName": "Microtv",
-    "version": 7,
+    "version": 8,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Microtv.wasm",
-    "sha256": "f9eeba09fc91304aaf3b05d1670523650f77a88b21a020bb6427997473437dc6",
+    "sha256": "bed2b816ee18243b6b32cf5bf5a319ade4001c362a6d41d9ff7e2fafbd5bf2a0",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -992,9 +992,9 @@
   {
     "name": "MovieNestBD",
     "internalName": "MovieNestBD",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MovieNestBD.wasm",
-    "sha256": "346cb79cbc857f7ad6b985cdb71b48d44354cc11a0bd43f628c3b3d6fe0155ef",
+    "sha256": "d658f6100e4c321e8716861ad6c88b944997df390073c3cc834335ee2defbff3",
     "status": 1,
     "language": "bn",
     "tvTypes": [
@@ -1012,9 +1012,9 @@
   {
     "name": "Movies4u",
     "internalName": "Movies4u",
-    "version": 25,
+    "version": 26,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Movies4u.wasm",
-    "sha256": "39c8c877720e72cbdb549cf1a3900427566db47a53c59f34e3aed5cfc0d4311c",
+    "sha256": "f34a63f491ec1bfeda1bde7f309e287ae6cd272d8c68840a942ac7615e9c50b4",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1032,9 +1032,9 @@
   {
     "name": "MoviesDrive",
     "internalName": "MoviesDrive",
-    "version": 39,
+    "version": 40,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MoviesDrive.wasm",
-    "sha256": "110e90626207bdafb2f55c2f2754b8959cfade916d7265fe974bbba74b8e1301",
+    "sha256": "f738802f8da0a76261b9407d1206ec876e131cb35c59dcd4c9f6d01b179acca1",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1053,9 +1053,9 @@
   {
     "name": "Moviesmod",
     "internalName": "Moviesmod",
-    "version": 39,
+    "version": 40,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Moviesmod.wasm",
-    "sha256": "9b7ec0adca09427f3573963fe984c01abd84fa5acc9ce172f476060f014c3b1e",
+    "sha256": "76b1c7f99a987bb873f8ce81a1093231ec60718c6d5e31100a35a38c223c9b4c",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1074,9 +1074,9 @@
   {
     "name": "MultiMovies",
     "internalName": "MultiMoviesProvider",
-    "version": 62,
+    "version": 63,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/MultiMoviesProvider.wasm",
-    "sha256": "c53282d4d335e059586feca313fa4e38e5727f7d9615eba8d56f9796c5d770c0",
+    "sha256": "0f54814676401a914fb1f79e3586fdf5074b75dc834c64ae16a26e6b2cbf0646",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1094,9 +1094,9 @@
   {
     "name": "Netcinez",
     "internalName": "Netcinez",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Netcinez.wasm",
-    "sha256": "1402532776db18b9d72303fe20a6cf140dbf38f3dabc507f830fb25e8e77b9a4",
+    "sha256": "0790a113a903d8c75ccf49ab4797ee8d1e792251b200ae13f8cb7f115e406d21",
     "status": 1,
     "language": "pt-br",
     "tvTypes": [
@@ -1113,9 +1113,9 @@
   {
     "name": "ObejrzyjTo",
     "internalName": "ObejrzyjTo",
-    "version": 7,
+    "version": 8,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ObejrzyjTo.wasm",
-    "sha256": "9d6c24e7c709cedd951f919897fe520d831aa5a33beea2ad052aa040874f16cb",
+    "sha256": "c1a64b48fa60ec90b438ff597fdd6eeecfe3d609698652f0b0c336005ff1082c",
     "status": 1,
     "language": "pl",
     "tvTypes": [
@@ -1132,9 +1132,9 @@
   {
     "name": "OHLI24",
     "internalName": "OHLI24",
-    "version": 11,
+    "version": 12,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OHLI24.wasm",
-    "sha256": "fe4b78b754d98711770fe0ef6a640423d8415d5d5bca75cb6adbc2d0060439b4",
+    "sha256": "7d764b09f1c191019b38f2d7d43d71a084fe4a02b0ae0010a18f1208222c1e9a",
     "status": 1,
     "language": "ko",
     "tvTypes": [
@@ -1154,9 +1154,9 @@
   {
     "name": "OnePace",
     "internalName": "OnePace",
-    "version": 28,
+    "version": 29,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OnePace.wasm",
-    "sha256": "759709e71b345051055e74a05299a207dbc8be1ad27bb82712162eccc1990d62",
+    "sha256": "783bc0591766eb74d93a44adfbae02a67f9a0fa6bbef0ef4d83fcc5feff502c0",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1172,9 +1172,9 @@
   {
     "name": "OneTouchTV",
     "internalName": "OneTouchTV",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/OneTouchTV.wasm",
-    "sha256": "fe3f536b4c0a721f8e9e86832b6aa627b0ea19e7330404769144ef289ee6eda9",
+    "sha256": "3c2e680704049df99caf02789516cb8199785aa449a58289054f4d984bb7513f",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1193,9 +1193,9 @@
   {
     "name": "Pencurimovie",
     "internalName": "Pencurimovie",
-    "version": 12,
+    "version": 13,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pencurimovie.wasm",
-    "sha256": "405cca649478ade375484bc8a4fe03d88bbcc9c3c48af1786ed68de312649821",
+    "sha256": "cd16de096e2d8c3d42481dac050e3020db013703d89ce171568b01608d85f69b",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -1212,9 +1212,9 @@
   {
     "name": "Pinoymoviepedia",
     "internalName": "Pinoymoviepedia",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pinoymoviepedia.wasm",
-    "sha256": "1e2b86ee881b1775cd4ae0bfa3584c697ec2aaa678259fab1a78a3d5a34e89a7",
+    "sha256": "7930f458b829ecb78d17cc6dd263542aca47e9332cf46e59d5138a60f680b726",
     "status": 1,
     "language": "fil",
     "tvTypes": [
@@ -1231,9 +1231,9 @@
   {
     "name": "Piratexplay",
     "internalName": "Piratexplay",
-    "version": 10,
+    "version": 11,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Piratexplay.wasm",
-    "sha256": "81e4b1f2078edaa33f019888fbb1be035273ec52076ac16950faca01016e7c82",
+    "sha256": "bd8bfdf4ed912953ab5d1e01c289bb9dfc128d8316066d483b5649aa9b5e3e57",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1251,9 +1251,9 @@
   {
     "name": "PMSM",
     "internalName": "Pmsm",
-    "version": 14,
+    "version": 15,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Pmsm.wasm",
-    "sha256": "aefe4334344bf602909fec3364c38349318d582753ca57477ce795313df1252d",
+    "sha256": "499a1fcc87bc89c9da0a2e2568347b858bfd497c9c9ee51ee35f01c798552b53",
     "status": 1,
     "language": "id",
     "tvTypes": [
@@ -1270,9 +1270,9 @@
   {
     "name": "PublicSportsIPTV",
     "internalName": "PublicSportsIPTV",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/PublicSportsIPTV.wasm",
-    "sha256": "d62dee148ce44e11aa5509ac325b0fdaa4993b6b467a17d64577b0771f889b8a",
+    "sha256": "b4ff65baafd05aa64ec7efac52c20f5ac956f16fe5304007b0ce572be87b4d24",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1288,9 +1288,9 @@
   {
     "name": "QuickIPTV",
     "internalName": "QuickIPTV",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/QuickIPTV.wasm",
-    "sha256": "fde04a687234a89a4fe94c4ad04b26890f13a50f7c77b35e5705e4277ad9073e",
+    "sha256": "c30ca5dedcf98f4f6ed253ee767bf8c56212b85cf635f705729525c665a4a281",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1306,9 +1306,9 @@
   {
     "name": "Reanime",
     "internalName": "Reanime",
-    "version": 8,
+    "version": 9,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Reanime.wasm",
-    "sha256": "4a7e356d3f303e9843c5a03b39dce9fcabe6bdb50732be0986d5df5ae23f5a5e",
+    "sha256": "77b4911612a8b8c1d86abc1f0679b0ace2947c8966e928f9ceb1355341203415",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1326,9 +1326,9 @@
   {
     "name": "RingZ",
     "internalName": "RingZ",
-    "version": 16,
+    "version": 17,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/RingZ.wasm",
-    "sha256": "b81e0807047a948faaf1751506e184f81df88a450615de4d40cdbaaa7494bd74",
+    "sha256": "1a15c79b5c333ce8e6b8cb9e5734eb39e43a3e0d33e011d0757ea33d183d954b",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1347,9 +1347,9 @@
   {
     "name": "StreamPlay",
     "internalName": "StreamPlay",
-    "version": 722,
+    "version": 723,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StreamPlay.wasm",
-    "sha256": "366dd5b46b9ebe79f1e5542fa61ed7fb77cc3a5f8fbfaa55cd676e25e3d098d5",
+    "sha256": "e98e638fd17d460a3d71a5c88e46d2f220a2b2473271878507c6ef4a653d9c60",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1370,9 +1370,9 @@
   {
     "name": "StremioAddon",
     "internalName": "StremioAddon",
-    "version": 21,
+    "version": 22,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StremioAddon.wasm",
-    "sha256": "1d530ab56fe9f4a7e4771c2b893713a413b771a06f01397b22dee370c16da36b",
+    "sha256": "eb84d34687fd9b6db6595c8eb2f6e5a9d93f4089121d93ff8c4f3111cbe02ed8",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1390,9 +1390,9 @@
   {
     "name": "Tamilblasters",
     "internalName": "Tamilblasters",
-    "version": 20,
+    "version": 21,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Tamilblasters.wasm",
-    "sha256": "7837ae1f8ae0748d15fc7dafd77ed14b69a1c9fbbe36b45d5987c3392607d965",
+    "sha256": "127c18529a51c5bd338ad6bc11c26cb8662f81b2c29b61aa64a3a5cbdf728578",
     "status": 1,
     "language": "ta",
     "tvTypes": [
@@ -1409,9 +1409,9 @@
   {
     "name": "ToonHub4u",
     "internalName": "ToonHub",
-    "version": 17,
+    "version": 18,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ToonHub.wasm",
-    "sha256": "1205fb02ffacdaa738d33907372708ec03fb20ff1fa7294b0ba289cb48423546",
+    "sha256": "eef35116927ab0c93f2771d0d1cf1aadc52cd2a527a618eec91a160e5dac2db1",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1430,9 +1430,9 @@
   {
     "name": "Toonstream",
     "internalName": "Toonstream",
-    "version": 18,
+    "version": 19,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Toonstream.wasm",
-    "sha256": "2607b6025406b863b10829ec1297427b1a8c79e2fc1870560e6a8eee44dbe026",
+    "sha256": "0f5e630a920a81d6c30b354271e1a69ce3bd97a70cff1e41f5ee596d79d5eef7",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1451,9 +1451,9 @@
   {
     "name": "ToonTales",
     "internalName": "ToonTales",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ToonTales.wasm",
-    "sha256": "b26d9179aeb6a89fc227281d544c4414a5ef5e9ee47ee557f2cedc930e0faf83",
+    "sha256": "5c65a17931a427a2704d194de6bc7ecac1efc63f4a200608539423942dd18b9e",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1469,9 +1469,9 @@
   {
     "name": "Topcartoons",
     "internalName": "Topcartoons",
-    "version": 9,
+    "version": 10,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Topcartoons.wasm",
-    "sha256": "dcf22daf86c6e01feff79b0aa2b314833084853d4788071f5f262ca4dda88dac",
+    "sha256": "617dcb02d72e6ae73f7a6c62463e49831dff10b1c674de06f7f38d1b4d096bac",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1488,9 +1488,9 @@
   {
     "name": "Topstreamfilm",
     "internalName": "Topstreamfilm",
-    "version": 13,
+    "version": 14,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Topstreamfilm.wasm",
-    "sha256": "c7bf9fec19684e93b10b53a893be9d2b7c3e43dbcb14965243d827a1898dadfc",
+    "sha256": "acd21f4362f4e3e16c0a2be5d0566711b9edaef6dbe9b95442165a7b49c7fa80",
     "status": 1,
     "language": "de",
     "tvTypes": [
@@ -1507,9 +1507,9 @@
   {
     "name": "UHDmovies",
     "internalName": "UHDmoviesProvider",
-    "version": 52,
+    "version": 53,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/UHDmoviesProvider.wasm",
-    "sha256": "a7d16f3d67502fb73ba90d078d70b0c6dab30747d362e5ba2b61711f3709c7a8",
+    "sha256": "83ee04c9a861145166b63d16a152bebeae6180936cb9f068164fbbd4fdf1e4d9",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1526,9 +1526,9 @@
   {
     "name": "VegaMovies",
     "internalName": "VegaMovies",
-    "version": 89,
+    "version": 90,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/VegaMovies.wasm",
-    "sha256": "66fbc69338f2d39d86315c4a89447b06cf7e7b798f8392343c9242e6fcb067ec",
+    "sha256": "a86aa64fb7f6a93211562327378d0d80142c196da3ab5d4321a204303e13e534",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1545,9 +1545,9 @@
   {
     "name": "XD Movies",
     "internalName": "XDMovies",
-    "version": 38,
+    "version": 39,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/XDMovies.wasm",
-    "sha256": "e8959bb04b4802c6ddb3ce8d6b7c723aa91a2e5bc4e4868ba9fc1e49bd9a22c2",
+    "sha256": "6d29602d7895a5dc443840287951246a997ccda90354db224c2e807303321798",
     "status": 1,
     "language": "en",
     "tvTypes": [
@@ -1565,9 +1565,9 @@
   {
     "name": "Xon",
     "internalName": "XonProvider",
-    "version": 15,
+    "version": 16,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/XonProvider.wasm",
-    "sha256": "6de425ef258641334356489ab924afe46a7e4893db6e3aefb7040eacd585a228",
+    "sha256": "7b663490a51318b673214b42655cf00e01bc334175e5defec213018873cbabaf",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1585,9 +1585,9 @@
   {
     "name": "ZDKSerials",
     "internalName": "ZDKSerials",
-    "version": 6,
+    "version": 7,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/ZDKSerials.wasm",
-    "sha256": "9686f4ac07a34ccd73ac443d2b13ee928edaefb3bd74dabd12dd41f09e77c283",
+    "sha256": "a61ee7c82775e31b7ec9d6967ea97695f33f2dd5c790043a8174141050d40eb0",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1603,9 +1603,9 @@
   {
     "name": "Zinkmovies",
     "internalName": "Zinkmovies",
-    "version": 22,
+    "version": 23,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/Zinkmovies.wasm",
-    "sha256": "37a5d78450acdd3e8c94b96a0d5d059126cb28b50f127cf862385f66ad00ef52",
+    "sha256": "4ad7004444425b73249d12dbb462e51d6d0682bf0558c71a22ddd2b37a9f1cec",
     "status": 1,
     "language": "hi",
     "tvTypes": [
@@ -1615,6 +1615,46 @@
     ],
     "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/zing.jpg",
     "description": null,
+    "permissions": {
+      "allowedDomains": [],
+      "allowChallengeSolver": false
+    }
+  },
+  {
+    "name": "TorraStream",
+    "internalName": "TorraStream",
+    "version": 102,
+    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/TorraStream.wasm",
+    "sha256": "ccb02517c26ccfaea7e8c7433f05f940849253845b56db392eb6c9be1b99af37",
+    "status": 1,
+    "language": "en",
+    "tvTypes": [
+      "Movie",
+      "TvSeries",
+      "Anime",
+      "Torrent"
+    ],
+    "iconUrl": "https://torrentio.strem.fun/images/logo_v1.png",
+    "description": "Torrents from Torrentio and TorrentsDB (turn on Play torrents in Settings)",
+    "permissions": {
+      "allowedDomains": [],
+      "allowChallengeSolver": false
+    }
+  },
+  {
+    "name": "YTS",
+    "internalName": "YTS",
+    "version": 13,
+    "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/YTS.wasm",
+    "sha256": "d91824ce81a0a6a67dc6cf7a7b745c4ee9faef8cd76906f03110f0a680e72964",
+    "status": 1,
+    "language": "en",
+    "tvTypes": [
+      "Movie",
+      "Torrent"
+    ],
+    "iconUrl": "https://raw.githubusercontent.com/phisher98/Utils/refs/heads/main/Icons/yts.png",
+    "description": "YTS movies up to 4K (turn on Play torrents in Settings)",
     "permissions": {
       "allowedDomains": [],
       "allowChallengeSolver": false

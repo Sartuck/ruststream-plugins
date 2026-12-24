@@ -118,6 +118,7 @@ impl Provider for Topcartoons {
                     name: Some(card.name),
                     season: Some(1),
                     episode: Some((idx + 1) as u32),
+                    ..Default::default()
                 });
             }
         }
@@ -131,7 +132,7 @@ impl Provider for Topcartoons {
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -140,7 +141,7 @@ impl Provider for Topcartoons {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

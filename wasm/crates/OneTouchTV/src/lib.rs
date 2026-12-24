@@ -125,6 +125,7 @@ impl Provider for OneTouchTV {
                     name: ep_name.or_else(|| Some(format!("Episode {ep_num}"))),
                     season: Some(s_num),
                     episode: Some(ep_num),
+                    ..Default::default()
                 });
             }
         }
@@ -136,7 +137,7 @@ impl Provider for OneTouchTV {
             map_vod_type(data.get("type").and_then(|v| v.as_str()), "AsianDrama")
         };
         sort_and_dedup_episodes(&mut episodes);
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -145,7 +146,8 @@ impl Provider for OneTouchTV {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

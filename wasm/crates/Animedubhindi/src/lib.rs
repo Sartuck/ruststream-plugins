@@ -155,6 +155,7 @@ impl Provider for Animedubhindi {
                         name: Some(ep_name),
                         season: Some(1),
                         episode: Some((idx + 1) as u32),
+                        ..Default::default()
                     });
                 }
 
@@ -176,6 +177,7 @@ impl Provider for Animedubhindi {
                             name: ep_name,
                             season: Some(1),
                             episode: Some((idx + 1) as u32),
+                            ..Default::default()
                         });
                     }
                 }
@@ -188,6 +190,7 @@ impl Provider for Animedubhindi {
                             name: Some(title.clone()),
                             season: Some(1),
                             episode: Some(1),
+                            ..Default::default()
                         });
                     }
                 }
@@ -195,7 +198,7 @@ impl Provider for Animedubhindi {
         }
 
         let tv_type = if episodes.len() > 1 { "Anime" } else { "AnimeMovie" };
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -204,7 +207,7 @@ impl Provider for Animedubhindi {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

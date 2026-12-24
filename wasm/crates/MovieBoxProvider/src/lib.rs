@@ -406,7 +406,7 @@ impl Provider for MovieBoxProvider {
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: subject_id.into(),
             api_name: NAME.into(),
@@ -416,7 +416,7 @@ impl Provider for MovieBoxProvider {
             year,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

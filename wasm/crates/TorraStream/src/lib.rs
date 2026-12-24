@@ -79,49 +79,6 @@ fn parse_tmdb_results(json_str: &str) -> Vec<SearchResponse> {
         .collect()
 }
 
-fn parse_streams(json_str: &str, source_name: &str) -> Vec<ExtractorLink> {
-    let Ok(val) = serde_json::from_str::<Value>(json_str) else {
-        return vec![];
-    };
-    let Some(arr) = val.get("streams").and_then(|v| v.as_array()) else {
-        return vec![];
-    };
-    arr.iter()
-        .filter_map(|s| {
-            let title = s
-                .get("title")
-                .or_else(|| s.get("name"))
-                .and_then(|v| v.as_str())
-                .unwrap_or("Torrent");
-            // The host rejects magnet links, so infoHash-only streams are skipped.
-            let url = s
-                .get("url")
-                .and_then(|v| v.as_str())
-                .filter(|u| !u.starts_with("magnet:"))?
-                .to_string();
-            let first_line = title.lines().next().unwrap_or(title).to_string();
-            let quality = if title.contains("2160") || title.contains("4K") || title.contains("4k") {
-                2160
-            } else if title.contains("1080") {
-                1080
-            } else if title.contains("720") {
-                720
-            } else {
-                480
-            };
-            Some(ExtractorLink {
-                source: source_name.into(),
-                name: first_line,
-                url,
-                referer: format!("{MAIN_URL}/"),
-                quality,
-                is_m3u8: false,
-                ..Default::default()
-            })
-        })
-        .collect()
-}
-
 impl Provider for TorraStream {
     fn info(&self) -> ProviderInfo {
         ProviderInfo {
@@ -284,7 +241,7 @@ impl Provider for TorraStream {
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -293,7 +250,9 @@ impl Provider for TorraStream {
             poster_url: poster,
             year,
             episodes,
-        })
+            sync_ids: Some(imdb_id).filter(|id| !id.is_empty()).map(|id| ("Imdb".into(), id)).into_iter().collect(),
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
@@ -303,10 +262,10 @@ impl Provider for TorraStream {
         }
         let mut links = Vec::new();
         if let Ok(body) = host::http_get(&format!("{MAIN_URL}/stream/{kind}/{id}.json")) {
-            links.extend(parse_streams(&body, "Torrentio"));
+            links.extend(stremio_links(&body, id, "Torrentio"));
         }
         if let Ok(body) = host::http_get(&format!("{TORRENTS_DB}/stream/{kind}/{id}.json")) {
-            links.extend(parse_streams(&body, "TorrentsDB"));
+            links.extend(stremio_links(&body, id, "TorrentsDB"));
         }
         Ok(links)
     }

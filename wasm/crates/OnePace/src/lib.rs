@@ -55,13 +55,14 @@ impl Provider for OnePace {
                 ..Default::default()
             });
         }
+        let has_next = !list.is_empty();
         Ok(HomePageResponse {
             items: vec![HomePageList {
                 name: if req.name.is_empty() { "One Pace Arcs".into() } else { req.name },
                 list,
                 is_horizontal_images: req.horizontal_images,
             }],
-            has_next: false,
+            has_next,
         })
     }
 
@@ -94,6 +95,7 @@ impl Provider for OnePace {
                     name: ep_name,
                     season: Some(s_num),
                     episode: Some(e_num),
+                    ..Default::default()
                 });
             }
         }
@@ -103,10 +105,12 @@ impl Provider for OnePace {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
+        // No `with_details`: arc names match other shows.
         Ok(LoadResponse {
             name: title,
             url: url.into(),

@@ -239,7 +239,7 @@ impl Provider for Gotaku {
             }
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name,
             url: referer,
             api_name: NAME.into(),
@@ -249,7 +249,7 @@ impl Provider for Gotaku {
             year,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

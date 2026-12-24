@@ -114,12 +114,13 @@ impl Provider for Reanime {
                     name: ep_name.or_else(|| Some(format!("Episode {num}"))),
                     season: Some(s_num),
                     episode: Some(num),
+                    ..Default::default()
                 });
             }
         }
         sort_and_dedup_episodes(&mut episodes);
         let tv_type = map_anime_type(data.get("type").and_then(|v| v.as_str()), "Anime");
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -128,7 +129,7 @@ impl Provider for Reanime {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

@@ -137,6 +137,7 @@ impl Provider for BanglaPlex {
                             name: if label.is_empty() { None } else { Some(label) },
                             season: Some(s.unwrap_or(1)),
                             episode: Some(e.unwrap_or((idx + 1) as u32)),
+                            ..Default::default()
                         });
                     }
                 }
@@ -153,10 +154,11 @@ impl Provider for BanglaPlex {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -165,7 +167,8 @@ impl Provider for BanglaPlex {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

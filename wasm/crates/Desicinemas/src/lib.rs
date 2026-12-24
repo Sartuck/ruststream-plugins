@@ -110,7 +110,7 @@ impl Provider for Desicinemas {
         let plot = select_first(&html, ".Description p", None)
             .or_else(|| og_meta(&html, "og:description"));
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title.clone(),
             url: url.into(),
             api_name: NAME.into(),
@@ -125,7 +125,7 @@ impl Provider for Desicinemas {
                 ..Default::default()
             }],
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

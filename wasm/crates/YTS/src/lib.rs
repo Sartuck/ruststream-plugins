@@ -92,7 +92,9 @@ impl Provider for Yts {
 
     fn search(&self, query: &str, page: u32) -> Result<Vec<SearchResponse>, String> {
         let q = url_encode(query);
-        let url = format!("{MAIN_URL}/browse-movies/{q}/all/all/0/latest/0/all?page={page}");
+        // `?page=1` sends the site back to its unfiltered list.
+        let more = if page > 1 { format!("?page={page}") } else { String::new() };
+        let url = format!("{MAIN_URL}/browse-movies/{q}/all/all/0/latest/0/all{more}");
         let html = host::http_get(&url)?;
         Ok(parse_cards(&html))
     }
@@ -105,7 +107,7 @@ impl Provider for Yts {
         let year = select_first(&html, "#mobile-movie-info h2", None)
             .and_then(|y| y.trim().parse::<i32>().ok());
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title.clone(),
             url: url.into(),
             api_name: NAME.into(),
@@ -121,7 +123,7 @@ impl Provider for Yts {
                 ..Default::default()
             }],
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

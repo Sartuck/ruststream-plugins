@@ -215,8 +215,14 @@ impl Provider for Anichi {
             }
         }
 
+        let dubbed = show["availableEpisodesDetail"]["dub"].as_array().cloned().unwrap_or_default();
+        add_dubs(&mut episodes, |e| {
+            let number = e.data.split('|').nth(1)?;
+            dubbed.iter().any(|d| d == number).then(|| format!("{id}|{number}|dub"))
+        });
+
         let tv_type = map_anime_type(show.get("type").and_then(|v| v.as_str()));
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -225,7 +231,7 @@ impl Provider for Anichi {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

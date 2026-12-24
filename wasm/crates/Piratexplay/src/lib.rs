@@ -140,6 +140,7 @@ impl Provider for Piratexplay {
                 name: Some(ep_name),
                 season: Some(s_num),
                 episode: Some(e_num),
+                ..Default::default()
             });
         }
         let default_type = if episodes.is_empty() { "AnimeMovie" } else { "Anime" };
@@ -150,12 +151,13 @@ impl Provider for Piratexplay {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -164,7 +166,7 @@ impl Provider for Piratexplay {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

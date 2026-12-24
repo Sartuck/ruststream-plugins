@@ -70,6 +70,36 @@ fn fix_player_url(raw: &str) -> String {
     }
 }
 
+fn list_episodes(slug: &str, lang_code: &str) -> Result<Vec<Episode>, String> {
+    let eps_json = host::http_get(&format!(
+        "{MAIN_URL}/api/show/{slug}/episodes?ep=1&lang={lang_code}"
+    ))?;
+    let eps_val: Value = serde_json::from_str(&eps_json).unwrap_or(Value::Null);
+    let mut episodes = Vec::new();
+    if let Some(arr) = eps_val.get("result").and_then(|v| v.as_array()) {
+        for (idx, ep) in arr.iter().enumerate() {
+            let ep_slug = ep.get("slug").and_then(|v| v.as_str()).unwrap_or("");
+            let ep_num = ep
+                .get("episode_number")
+                .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)))
+                .unwrap_or((idx + 1) as u64) as u32;
+            let ep_name = ep
+                .get("title")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
+            episodes.push(Episode {
+                data: format!("{MAIN_URL}/api/show/{slug}/episode/ep-{ep_num}-{ep_slug}?lang={lang_code}"),
+                name: ep_name,
+                season: Some(1),
+                episode: Some(ep_num),
+                ..Default::default()
+            });
+        }
+    }
+    Ok(episodes)
+}
+
 impl Provider for Kickassanime {
     fn info(&self) -> ProviderInfo {
         ProviderInfo {
@@ -183,32 +213,10 @@ impl Provider for Kickassanime {
             .and_then(|v| v.as_str())
             .unwrap_or("ja-JP");
 
-        let eps_json = host::http_get(&format!(
-            "{MAIN_URL}/api/show/{slug}/episodes?ep=1&lang={lang_code}"
-        ))?;
-        let eps_val: Value = serde_json::from_str(&eps_json).unwrap_or(Value::Null);
-        let mut episodes = Vec::new();
-        if let Some(arr) = eps_val.get("result").and_then(|v| v.as_array()) {
-            for (idx, ep) in arr.iter().enumerate() {
-                let ep_slug = ep.get("slug").and_then(|v| v.as_str()).unwrap_or("");
-                let ep_num = ep
-                    .get("episode_number")
-                    .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)))
-                    .unwrap_or((idx + 1) as u64) as u32;
-                let ep_name = ep
-                    .get("title")
-                    .and_then(|v| v.as_str())
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string);
-                episodes.push(Episode {
-                    data: format!("{MAIN_URL}/api/show/{slug}/episode/ep-{ep_num}-{ep_slug}?lang={lang_code}"),
-                    name: ep_name,
-                    season: Some(1),
-                    episode: Some(ep_num),
-                    ..Default::default()
-                });
-            }
-        }
+        let mut episodes = list_episodes(slug, lang_code)?;
+        let has_dub = show["locales"].as_array().is_some_and(|l| l.iter().any(|l| l == "en-US"));
+        let dubs = if has_dub && lang_code != "en-US" { list_episodes(slug, "en-US").unwrap_or_default() } else { Vec::new() };
+        add_dubs(&mut episodes, |e| dubs.iter().find(|d| d.episode == e.episode).map(|d| d.data.clone()));
 
         let kind = show.get("type").and_then(|v| v.as_str()).unwrap_or("");
         let tv_type = match kind.to_ascii_lowercase().as_str() {
@@ -217,7 +225,7 @@ impl Provider for Kickassanime {
             _ => "Anime",
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -226,7 +234,7 @@ impl Provider for Kickassanime {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

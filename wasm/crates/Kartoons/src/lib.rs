@@ -204,7 +204,7 @@ impl Provider for Kartoons {
             "Cartoon"
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -213,7 +213,7 @@ impl Provider for Kartoons {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

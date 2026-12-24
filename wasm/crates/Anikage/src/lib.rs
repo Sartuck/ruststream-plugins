@@ -173,7 +173,7 @@ impl Provider for Anikage {
                 .or_else(|| info_val.get("type"))
                 .and_then(|v| v.as_str()),
         );
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -182,7 +182,7 @@ impl Provider for Anikage {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

@@ -132,11 +132,12 @@ impl Provider for StremioAddon {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
-        Ok(LoadResponse {
+        let mut load = LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -145,7 +146,9 @@ impl Provider for StremioAddon {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        };
+        apply_cinemeta(&mut load, meta);
+        Ok(load)
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
@@ -153,26 +156,7 @@ impl Provider for StremioAddon {
         let kind = parts.next().unwrap_or("movie");
         let id = parts.next().unwrap_or(data);
         let body = host::http_get(&format!("{MAIN_URL}/stream/{kind}/{id}.json"))?;
-        let val: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
-        let mut links = Vec::new();
-        if let Some(arr) = val.get("streams").and_then(|v| v.as_array()) {
-            for s in arr {
-                // The host rejects magnet links, so infoHash-only streams are skipped.
-                if let Some(u) = s.get("url").and_then(|v| v.as_str()).filter(|u| !u.starts_with("magnet:")) {
-                    let name = s.get("name").or_else(|| s.get("title")).and_then(|v| v.as_str()).unwrap_or("Stream");
-                    links.push(ExtractorLink {
-                        source: NAME.into(),
-                        name: name.into(),
-                        url: u.into(),
-                        referer: String::new(),
-                        quality: 1080,
-                        is_m3u8: u.contains(".m3u8"),
-                        ..Default::default()
-                    });
-                }
-            }
-        }
-        Ok(links)
+        Ok(stremio_links(&body, id, NAME))
     }
 }
 

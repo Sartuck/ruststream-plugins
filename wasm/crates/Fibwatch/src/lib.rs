@@ -129,6 +129,7 @@ impl Provider for Fibwatch {
                 name: Some(format!("S{s_num:02}E{e_num:02}")),
                 season: Some(s_num),
                 episode: Some(e_num),
+                ..Default::default()
             });
         }
 
@@ -151,6 +152,7 @@ impl Provider for Fibwatch {
                                 name: Some(format!("S{s_num:02}E{e_num:02}")),
                                 season: Some(s_num),
                                 episode: Some(e_num),
+                                ..Default::default()
                             });
                         }
                     }
@@ -172,7 +174,7 @@ impl Provider for Fibwatch {
             "TvSeries"
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -181,7 +183,7 @@ impl Provider for Fibwatch {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

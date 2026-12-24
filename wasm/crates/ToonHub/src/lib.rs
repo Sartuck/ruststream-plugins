@@ -228,6 +228,7 @@ impl Provider for ToonHub {
                         name: Some(format!("S{s_num:02}E{ep_num:02}")),
                         season: Some(s_num),
                         episode: Some(ep_num),
+                        ..Default::default()
                     });
                 }
             }
@@ -255,7 +256,7 @@ impl Provider for ToonHub {
             detect_tv_type(&raw_title, url, "Anime")
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -264,7 +265,7 @@ impl Provider for ToonHub {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

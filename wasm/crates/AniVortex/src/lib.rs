@@ -266,7 +266,7 @@ impl Provider for AniVortex {
             .unwrap_or("");
         let tv_type = map_content_type(ct, fallback_type);
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -275,7 +275,8 @@ impl Provider for AniVortex {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

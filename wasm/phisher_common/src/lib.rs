@@ -1,6 +1,9 @@
 use ruststream_sdk::host;
 use std::collections::HashMap;
 
+mod details;
+pub use details::{add_dubs, apply_cinemeta, stremio_links, unix_ms, with_details};
+
 /// Resolve a possibly-relative URL against `base_url`.
 pub fn fix_url(base_url: &str, raw: &str) -> String {
     let trimmed = raw.trim();
@@ -1336,6 +1339,7 @@ fn collect_wp_episodes(
             name: None,
             season: Some(s),
             episode: Some(e),
+            ..Default::default()
         })
         .collect();
     sort_and_dedup_episodes(&mut episodes);
@@ -1351,6 +1355,7 @@ fn collect_wp_episodes(
             name: Some(name),
             season: Some(s),
             episode: Some(*ep_idx),
+            ..Default::default()
         });
     }
     (episodes, packs)

@@ -168,6 +168,7 @@ impl Provider for Goojara {
                     name: Some(format!("S{s_num:02}E{e_num:02}")),
                     season: Some(s_num),
                     episode: Some(e_num),
+                    ..Default::default()
                 });
             }
         }
@@ -179,13 +180,14 @@ impl Provider for Goojara {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
             "Movie".into()
         } else {
             detect_tv_type(&title, url, "TvSeries")
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -194,7 +196,8 @@ impl Provider for Goojara {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

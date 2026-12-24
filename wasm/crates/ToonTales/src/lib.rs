@@ -145,6 +145,7 @@ impl Provider for ToonTales {
                     name: Some(card.name),
                     season: Some(1),
                     episode: Some((idx + 1) as u32),
+                    ..Default::default()
                 });
             }
         }
@@ -154,10 +155,11 @@ impl Provider for ToonTales {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -166,7 +168,8 @@ impl Provider for ToonTales {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

@@ -99,7 +99,7 @@ impl Provider for TamilMV {
         let poster = og_meta(&html, "og:image").map(|p| fix_url(MAIN_URL, &p));
         let tv_type = detect_tv_type(&title, url, "Movie");
         let year = extract_year(&title);
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title.clone(),
             url: url.into(),
             api_name: NAME.into(),
@@ -114,7 +114,7 @@ impl Provider for TamilMV {
                 ..Default::default()
             }],
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

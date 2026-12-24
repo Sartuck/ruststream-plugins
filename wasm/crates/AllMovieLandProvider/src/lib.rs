@@ -265,6 +265,7 @@ impl Provider for AllMovieLandProvider {
                                 name: Some(ep_title),
                                 season: Some(s_num),
                                 episode: Some(ep_num),
+                                ..Default::default()
                             });
                         }
                     }
@@ -279,10 +280,11 @@ impl Provider for AllMovieLandProvider {
                 name: Some("Episode 1".into()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -291,7 +293,8 @@ impl Provider for AllMovieLandProvider {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

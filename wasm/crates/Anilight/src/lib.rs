@@ -213,9 +213,22 @@ impl Provider for Anilight {
                     name: ep_title,
                     season: Some(1),
                     episode: Some(num),
+                    poster_url: ep["img"].as_str().map(str::to_string),
+                    description: ep["description"].as_str().map(str::to_string),
+                    air_date: ep["airedAt"].as_str().and_then(unix_ms),
+                    ..Default::default()
                 });
             }
         }
+        add_dubs(&mut episodes, |e| {
+            let mut data: Value = serde_json::from_str(&e.data).ok()?;
+            if data["embedDub"].as_str()?.is_empty() {
+                return None;
+            }
+            data["dub"] = true.into();
+            Some(data.to_string())
+        });
+        let ids = [("AniList", &detail["anilistId"]), ("MyAnimeList", &detail["idMal"])];
 
         let tv_type = map_format(
             detail
@@ -223,7 +236,7 @@ impl Provider for Anilight {
                 .or_else(|| detail.get("type"))
                 .and_then(|v| v.as_str()),
         );
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -231,8 +244,9 @@ impl Provider for Anilight {
             plot,
             poster_url: poster,
             episodes,
+            sync_ids: ids.into_iter().filter_map(|(k, id)| Some((k.to_string(), id.as_u64()?.to_string()))).collect(),
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
@@ -240,7 +254,11 @@ impl Provider for Anilight {
             return Ok(vec![]);
         };
         let mut links = Vec::new();
-        for (key, label) in [("embedSub", "MegaPlay Sub"), ("embedDub", "MegaPlay Dub")] {
+        let sub = ("embedSub", "MegaPlay Sub");
+        let dub = ("embedDub", "MegaPlay Dub");
+        // An episode without a subbed version keeps its dubbed one.
+        let only_dub = val["dub"] == true || val["embedSub"].as_str().unwrap_or_default().is_empty();
+        for (key, label) in [if only_dub { dub } else { sub }] {
             if let Some(u) = val.get(key).and_then(|v| v.as_str()) {
                 if !u.is_empty() {
                     links.push(ExtractorLink {

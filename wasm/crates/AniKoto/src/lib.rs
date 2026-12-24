@@ -177,6 +177,7 @@ impl Provider for AniKoto {
             .unwrap_or_default();
 
         let mut episodes = Vec::new();
+        let mut dubbed = Vec::new();
         if !anime_id.is_empty() {
             let ep_url = format!("{MAIN_URL}/ajax/episode/list/{anime_id}");
             if let Ok(json) = ajax_get_json(&ep_url, url) {
@@ -193,8 +194,12 @@ impl Provider for AniKoto {
                             .unwrap_or((idx + 1) as u32);
                         let ep_name = select_first(block, ".d-title", None)
                             .or_else(|| select_first(block, "a", Some("title")));
+                        let data = format!("{MAIN_URL}/ajax/server/list?servers={server_ids}|{url}");
+                        if select_first(block, "a", Some("data-dub")).as_deref() == Some("1") {
+                            dubbed.push(data.clone());
+                        }
                         episodes.push(Episode {
-                            data: format!("{MAIN_URL}/ajax/server/list?servers={server_ids}|{url}"),
+                            data,
                             name: ep_name,
                             season: Some(1),
                             episode: Some(ep_num),
@@ -205,6 +210,8 @@ impl Provider for AniKoto {
             }
         }
 
+        add_dubs(&mut episodes, |e| dubbed.contains(&e.data).then(|| format!("{}|dub", e.data)));
+
         let tv_type = if is_movie {
             "AnimeMovie"
         } else if is_ova {
@@ -212,7 +219,7 @@ impl Provider for AniKoto {
         } else {
             "Anime"
         };
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -221,17 +228,24 @@ impl Provider for AniKoto {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
+        let (data, only) = match data.strip_suffix("|dub") {
+            Some(data) => (data, ".type[data-type=dub] [data-link-id]"),
+            None => (data, ".type:not([data-type=dub]) [data-link-id]"),
+        };
         let (server_list_url, referer) = data.split_once('|').unwrap_or((data, MAIN_URL));
         let json = ajax_get_json(server_list_url, referer)?;
         let Some(server_html) = json.get("result").and_then(|v| v.as_str()) else {
             return Ok(vec![]);
         };
 
-        let link_ids = select_all(server_html, "[data-link-id]", Some("data-link-id"));
+        let mut link_ids = select_all(server_html, only, Some("data-link-id"));
+        if link_ids.is_empty() {
+            link_ids = select_all(server_html, "[data-link-id]", Some("data-link-id"));
+        }
         let mut links = Vec::new();
         for link_id in link_ids {
             if link_id.trim().is_empty() {

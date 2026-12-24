@@ -133,7 +133,7 @@ impl Provider for Donghuastream {
             } else {
                 fix_url(MAIN_URL, &first_ep_href)
             };
-            return Ok(LoadResponse {
+            return Ok(with_details(LoadResponse {
                 name: title.clone(),
                 url: url.into(),
                 api_name: NAME.into(),
@@ -148,7 +148,7 @@ impl Provider for Donghuastream {
                     ..Default::default()
                 }],
                 ..Default::default()
-            });
+            }));
         }
 
         let mut episodes = Vec::new();
@@ -211,7 +211,7 @@ impl Provider for Donghuastream {
         }
         sort_and_dedup_episodes(&mut episodes);
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -220,7 +220,7 @@ impl Provider for Donghuastream {
             poster_url: poster,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

@@ -141,6 +141,7 @@ impl Provider for ObejrzyjTo {
                                         name: ep_name,
                                         season: Some(s_num),
                                         episode: Some(ep_num),
+                                        ..Default::default()
                                     });
                                 }
                             }
@@ -156,12 +157,13 @@ impl Provider for ObejrzyjTo {
                 name: Some(title.clone()),
                 season: Some(1),
                 episode: Some(1),
+                ..Default::default()
             });
         } else {
             sort_and_dedup_episodes(&mut episodes);
         }
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: url.into(),
             api_name: NAME.into(),
@@ -170,7 +172,8 @@ impl Provider for ObejrzyjTo {
             poster_url: poster,
             year,
             episodes,
-        })
+            ..Default::default()
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

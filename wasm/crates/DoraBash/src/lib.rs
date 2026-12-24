@@ -144,7 +144,7 @@ impl Provider for DoraBash {
         let is_movie = type_str.to_ascii_lowercase().contains("movie");
         if is_movie {
             let watch_url = target_url.replace("series", "watch");
-            return Ok(LoadResponse {
+            return Ok(with_details(LoadResponse {
                 name: title.clone(),
                 url: target_url,
                 api_name: NAME.into(),
@@ -160,7 +160,7 @@ impl Provider for DoraBash {
                     ..Default::default()
                 }],
                 ..Default::default()
-            });
+            }));
         }
 
         let mut episodes = Vec::new();
@@ -211,7 +211,7 @@ impl Provider for DoraBash {
             "Anime"
         };
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title,
             url: target_url,
             api_name: NAME.into(),
@@ -221,7 +221,7 @@ impl Provider for DoraBash {
             year,
             episodes,
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {

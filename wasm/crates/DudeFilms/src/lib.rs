@@ -177,7 +177,7 @@ impl Provider for Dudefilms {
                         ..Default::default()
                     })
                     .collect();
-                return Ok(LoadResponse {
+                return Ok(with_details(LoadResponse {
                     name: title,
                     url: url.into(),
                     api_name: NAME.into(),
@@ -186,7 +186,7 @@ impl Provider for Dudefilms {
                     poster_url: poster,
                     episodes,
                     ..Default::default()
-                });
+                }));
             }
         }
 
@@ -215,7 +215,7 @@ impl Provider for Dudefilms {
         }
         let ep_data = serde_json::to_string(&resolved_urls).unwrap_or_else(|_| "[]".into());
 
-        Ok(LoadResponse {
+        Ok(with_details(LoadResponse {
             name: title.clone(),
             url: url.into(),
             api_name: NAME.into(),
@@ -230,7 +230,7 @@ impl Provider for Dudefilms {
                 ..Default::default()
             }],
             ..Default::default()
-        })
+        }))
     }
 
     fn load_links(&self, data: &str) -> Result<Vec<ExtractorLink>, String> {
