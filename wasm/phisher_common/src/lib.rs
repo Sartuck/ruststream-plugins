@@ -740,6 +740,18 @@ fn path_encode(s: &str) -> String {
     out
 }
 
+/// Folder names to try for a title, likeliest first. The site mostly writes `Dune: Part Two` as
+/// `Dune - Part Two` or `Dune Part Two`.
+fn dahmer_folder_names(title: &str, year: &str) -> Vec<String> {
+    let titles = if title.contains(':') {
+        vec![title.replace(": ", " - ").replace(':', "-"), title.replace(':', ""), title.to_string()]
+    } else {
+        vec![title.to_string()]
+    };
+    let with_year = titles.iter().filter(|_| year.len() == 4).map(|t| format!("{t} ({year})"));
+    with_year.chain(titles.iter().cloned()).collect()
+}
+
 /// Fetch direct `.mkv`/`.mp4` links from DahmerMovies (`https://a.111477.xyz`) for a movie or episode.
 pub fn dahmer_movies_links(
     kind: &str,
@@ -750,35 +762,14 @@ pub fn dahmer_movies_links(
 ) -> Vec<ruststream_sdk::ExtractorLink> {
     let mut out = Vec::new();
     let clean_year = year.trim().chars().take(4).collect::<String>();
-    let dir_urls: Vec<String> = if kind == "series" {
-        let mut v = vec![format!(
-            "https://a.111477.xyz/tvs/{}/Season%20{season}/",
-            path_encode(title)
-        )];
-        if clean_year.len() == 4 {
-            v.insert(
-                0,
-                format!(
-                    "https://a.111477.xyz/tvs/{}/Season%20{season}/",
-                    path_encode(&format!("{title} ({clean_year})"))
-                ),
-            );
-        }
-        v
+    let (root, sub_dir) = if kind == "series" {
+        ("tvs", format!("Season%20{season}/"))
     } else {
-        let mut v = Vec::new();
-        if clean_year.len() == 4 {
-            v.push(format!(
-                "https://a.111477.xyz/movies/{}/",
-                path_encode(&format!("{title} ({clean_year})"))
-            ));
-        }
-        v.push(format!(
-            "https://a.111477.xyz/movies/{}/",
-            path_encode(title)
-        ));
-        v
+        ("movies", String::new())
     };
+    let dir_urls = dahmer_folder_names(title, &clean_year)
+        .into_iter()
+        .map(|name| format!("https://a.111477.xyz/{root}/{}/{sub_dir}", path_encode(&name)));
 
     let ep_tag_1 = format!("S{season:02}E{episode:02}");
     let ep_tag_2 = format!("s{season:02}e{episode:02}");
@@ -1382,6 +1373,23 @@ mod tests {
             .into_iter()
             .map(|e| (e.season.unwrap(), e.episode.unwrap(), parse_link_data(&e.data)))
             .collect()
+    }
+
+    #[test]
+    fn dahmer_folders_cover_colon_titles() {
+        assert_eq!(
+            dahmer_folder_names("Dune: Part Two", "2024"),
+            [
+                "Dune - Part Two (2024)",
+                "Dune Part Two (2024)",
+                "Dune: Part Two (2024)",
+                "Dune - Part Two",
+                "Dune Part Two",
+                "Dune: Part Two",
+            ]
+        );
+        assert_eq!(dahmer_folder_names("Inception", "2010"), ["Inception (2010)", "Inception"]);
+        assert_eq!(dahmer_folder_names("Inception", ""), ["Inception"]);
     }
 
     #[test]

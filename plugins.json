@@ -1347,9 +1347,9 @@
   {
     "name": "StreamPlay",
     "internalName": "StreamPlay",
-    "version": 723,
+    "version": 724,
     "url": "https://raw.githubusercontent.com/Sartuck/ruststream-plugins/main/dist/StreamPlay.wasm",
-    "sha256": "e98e638fd17d460a3d71a5c88e46d2f220a2b2473271878507c6ef4a653d9c60",
+    "sha256": "32f9f1585536a5e7e159a8cb01a1d022dc6b3acb3382392a053b490c8c980295",
     "status": 1,
     "language": "en",
     "tvTypes": [
